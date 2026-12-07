@@ -69,6 +69,20 @@
     .error-table .wrong { color: var(--danger-color); font-weight: 700; }
     .error-table .right { color: var(--result-color); font-weight: 700; }
 
+    .graph-scroll-x {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        cursor: grab;
+        border-radius: 12px;
+    }
+    .graph-scroll-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .graph-scroll-x.dragging { cursor: grabbing; }
+    .graph-scroll-x canvas { display: block; height: auto; }
+
     @media (max-width: 700px) {
         .container { padding: 12px; padding-top: 44px; }
         h1 { font-size: 1.25rem; }
@@ -332,9 +346,11 @@ body.is-index .bottom-nav.nav-hidden {
 
       <!-- ===== НОВЫЙ ГРАФИК: критические точки vs экстремумы ===== -->
       <div class="graph-container">
-        <canvas id="graphCritical" width="820" height="360"></canvas>
+        <div class="graph-scroll-x" id="graphCriticalScroll">
+          <canvas id="graphCritical" width="1700" Height="620"></canvas>
+        </div>
         <div class="graph-label">
-          Функция с несколькими критическими точками: <strong style="color:#34d399;">зелёные</strong> — максимумы, <strong style="color:#f87171;">красные</strong> — минимумы, <strong style="color:#94a3b8;">серые</strong> — критические точки без экстремума (изломы)
+          функция с несколькими критическими точками: <strong style="color:#34d399;">зелёные</strong> — максимумы, <strong style="color:#f87171;">красные</strong> — минимумы, <strong style="color:#94a3b8;">серые</strong> — критические точки без экстремума (изломы). <em>свайп / перетаскивание — прокрутка влево-вправо.</em>
         </div>
       </div>
 
@@ -509,13 +525,23 @@ body.is-index .bottom-nav.nav-hidden {
 
       <div class="example" style="margin-top:12px;">
         <strong>Пример 4.</strong> $f(x) = x^4 - 2x^2$<br><br>
-        <span class="step">Шаг 1.</span> $f'(x) = 4x^3 - 4x = 4x(x^2 - 1)$.<br>
-        <span class="step">Шаг 2.</span> $f'(x) = 0 \Rightarrow x = -1, 0, 1$.<br>
-        <span class="step">Шаг 3.</span> Знаки: $+$, $-$, $-$, $+$ (чередование с учётом чётности).<br>
-        <div class="hint">💡 $x = -1$: $- \to +$? Проверь самостоятельно.</div>
-        <span class="step">Шаг 4.</span> $x = -1$: минимум, $x = 0$: максимум, $x = 1$: минимум.<br>
-        $f(-1) = -1,\; f(0) = 0,\; f(1) = -1$.<br>
-        <span class="result">Ответ: минимумы в $(-1; -1)$, $(1; -1)$, максимум в $(0; 0)$.</span>
+        <span class="step">Шаг 1.</span> $f'(x) = 4x^3 - 4x = 4x(x - 1)(x + 1)$.<br>
+        <span class="Step">Шаг 2.</span> $f'(x) = 0 \rightarrow x = -1,\; 0,\; 1$.<br>
+        <span class="Step">Шаг 3. Метод интервалов.</span> проверим знак $f'(x)$ на каждом промежутке:<br>
+        • $x < -1$: например $x = -2$: $4(-2)(-3)(-1) = -24 < 0$ ⇒ «$-$»<br>
+        • $-1 < x < 0$: например $x = -0{,}5$: $4(-0{,}5)(-1{,}5)(0{,}5) = 1{,}5 > 0$ ⇒ «$+$»<br>
+        • $0 < x < 1$: Например $x = 0{,}5$: $4(0{,}5)(-0{,}5)(1{,}5) = -1{,}5 < 0$ ⇒ «$-$»<br>
+        • $x > 1$: например $x = 2$: $4 \cdot 2 \cdot 1 \cdot 3 = 24 > 0$ ⇒ «$+$»<br>
+        знаки чередуются: $-, +, -, +$.<br>
+        <span class="step">шаг 4. вывод по смене знака.</span><br>
+        $x = -1$: $-\to+$ ⇒ <strong>минимум</strong>.<br>
+        $x = 0$: $+\to-$ ⇒ <strong>максимум</strong>.<br>
+        $x = 1$: $-\to+$ ⇒ <strong>минимум</strong>.<br>
+        <span class="step">шаг 5. значения функции.</span><br>
+        $f(-1) = 1 - 2 = -1$;<br>
+        $f(0) = 0$;<br>
+        $f(1) = 1 - 2 = -1$.<br>
+        <span class="result">ответ: минимумы в $(-1; -1)$ и $(1; -1)$, максимум в $(0; 0)$.</span>
       </div>
 
     </div>
@@ -688,8 +714,8 @@ body.is-index .bottom-nav.nav-hidden {
     const w = canvas.width, h = canvas.height;
     const COL = getColors();
 
-    const CELL = 32;
-    const pad = 25;
+    const CELL = 48;
+    const pad = 30;
 
     const cols = Math.floor((w - 2 * pad) / CELL);
     const rows = Math.floor((h - 2 * pad) / CELL);
@@ -941,6 +967,15 @@ body.is-index .bottom-nav.nav-hidden {
         ctx.fillText(item.text, legendX + 14, legendY);
         legendY += 22;
     });
+
+    // Автоскролл к центру при первом показе
+    const wrap = document.getElementById('graphCriticalScroll');
+    if (wrap && !wrap.dataset.scrolled) {
+        wrap.dataset.scrolled = '1';
+        requestAnimationFrame(() => {
+            wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;
+        });
+    }
 }
   // ============================================================
   // 2. ГРАФИК ФУНКЦИИ f(x) = x³ − 3x (в конце примера 1)
@@ -1251,6 +1286,36 @@ body.is-index .bottom-nav.nav-hidden {
 
   var observer = new MutationObserver(function () { drawEverything(); });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  // drag-to-scroll для графика критических точек (пк, мышь)
+  (function bindDragScroll() {
+      const wrap = document.getElementById('graphCriticalScroll');
+      if (!wrap) return;
+      let isDown = false, startX = 0, startScroll = 0, moved = false;
+      wrap.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return; // на тач — нативный свайп
+          isDown = true; moved = false;
+          startX = e.clientX;
+          startScroll = wrap.scrollLeft;
+          wrap.classList.add('dragging');
+          wrap.setPointerCapture(e.pointerId);
+      });
+      wrap.addEventListener('pointermove', (e) => {
+          if (!isDown) return;
+          const dx = e.clientX - startX;
+          if (math.abs(dx) > 4) moved = true;
+          wrap.scrollLeft = startScroll - dx;
+      });
+      const endDrag = (e) => {
+          if (!isDown) return;
+          isDown = false;
+          wrap.classList.remove('dragging');
+          try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      wrap.addEventListener('pointerup', endDrag);
+      wrap.addEventListener('pointercancel', endDrag);
+      wrap.addEventListener('pointerleave', endDrag);
+  })();
 </script>
 
 <script src="favorites.js"></script>

@@ -711,6 +711,9 @@ body.is-index .bottom-nav.nav-hidden {
                     <span class="control-value" id="valueH">2.6</span>
                 </div>
             </div>
+            <div style="text-align:center; margin-top:10px;">
+                <button id="sweepBtn" style="padding:10px 22px; border-radius:20px; background:#ec489a; color:#fff; border:none; cursor:pointer; font-weight:700; font-size:0.95rem; box-shadow:0 4px 12px rgba(236,72,153,0.35); transition:transform 0.15s, background 0.2s;">▶ Вращать прямоугольник R×h</button>
+            </div>
             <div class="def-card">
                 <p><strong>Интерактивная модель:</strong> вращайте пальцем, масштабируйте двумя пальцами. <strong>Прямой круговой цилиндр</strong> — тело вращения прямоугольника вокруг одной из его сторон. Изменяйте <strong>радиус (R)</strong> и <strong>высоту (h)</strong> ползунками.</p>
             </div>
@@ -1111,12 +1114,60 @@ body.is-index .bottom-nav.nav-hidden {
             ]), 3));
             rectFillGeom.setIndex([0, 1, 2, 0, 2, 3]);
             rectFillGeom.computeVertexNormals();
-            const rectFillMat = new THREE.MeshPhongMaterial({
+                        const rectFillMat = new THREE.MeshPhongMaterial({
                 color: 0xfacc15, emissive: 0x442a00, side: THREE.DoubleSide,
                 transparent: true, opacity: 0.25
             });
             const sectionFill = new THREE.Mesh(rectFillGeom, rectFillMat);
             cylinderGroup.add(sectionFill);
+
+            // ===== Вращающийся прямоугольник-образующая (R × h) вокруг оси OY =====
+            const sweepGroup = new THREE.Group();
+            cylinderGroup.add(sweepGroup);
+
+            // Контур: от оси (x=0) до стенки (x=R), по высоте от -h/2 до h/2
+            const sweepPoints = [
+                new THREE.Vector3(0, -halfH, 0),
+                new THREE.Vector3(radius, -halfH, 0),
+                new THREE.Vector3(radius, halfH, 0),
+                new THREE.Vector3(0, halfH, 0),
+                new THREE.Vector3(0, -halfH, 0)
+            ];
+            const sweepLineGeo = new THREE.BufferGeometry().setFromPoints(sweepPoints);
+            const sweepLineMat = new THREE.LineBasicMaterial({ color: 0xec489a, linewidth: 3 });
+            sweepGroup.add(new THREE.Line(sweepLineGeo, sweepLineMat));
+
+                   // Заливка прямоугольника (полупрозрачная розовая)
+            const sweepFillGeom = new THREE.BufferGeometry();
+            const zOff = 0.012; // чуть вперёд, чтобы не сливаться с жёлтым сечением
+            sweepFillGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+                0, -halfH, zOff, radius, -halfH, zOff,
+                radius, halfH, zOff, 0, halfH, zOff
+            ]), 3));
+            sweepFillGeom.setIndex([0, 1, 2, 0, 2, 3]);
+            sweepFillGeom.computeVertexNormals();
+
+            const sweepFillMat = new THREE.MeshBasicMaterial({
+                color: 0xec489a,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.45,
+                depthTest: false,
+                depthWrite: false
+            });
+            const sweepFillMesh = new THREE.Mesh(sweepFillGeom, sweepFillMat);
+            sweepFillMesh.renderOrder = 999; // поверх всего
+            sweepGroup.add(sweepFillMesh);
+
+            // Ось вращения (тонкая светлая линия по OY)
+            const axisPts = [new THREE.Vector3(0, -halfH, 0), new THREE.Vector3(0, halfH, 0)];
+            sweepGroup.add(new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(axisPts),
+                new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 })
+            ));
+
+            // Сохраняем ссылку, чтобы анимация могла её крутить
+            cylinderGroup.userData.sweepGroup = sweepGroup;
 
             // Образующая
             const genStart = new THREE.Vector3(radius, -halfH, 0);
@@ -1191,6 +1242,43 @@ body.is-index .bottom-nav.nav-hidden {
         }
 
         buildCylinder();
+
+        // ===== Вращение образующего прямоугольника R×h вокруг оси OY =====
+        let sweepActive = false;
+        let sweepSpeed = 0;              // рад/сек
+        const SWEEP_TARGET = 0.9;        // ~0.9 рад/сек ≈ оборот за ~7 сек
+        let lastSweepTime = performance.now();
+
+        function sweepLoop(now) {
+            requestAnimationFrame(sweepLoop);
+            if (!containerElem.offsetParent) { lastSweepTime = now; return; }
+
+            const dt = Math.min((now - lastSweepTime) / 1000, 0.05);
+            lastSweepTime = now;
+
+            const target = sweepActive ? SWEEP_TARGET : 0;
+            sweepSpeed += (target - sweepSpeed) * Math.min(dt * 2.5, 1);
+
+            const g = cylinderGroup.userData.sweepGroup;
+            if (g && Math.abs(sweepSpeed) > 1e-5) {
+                g.rotation.y += sweepSpeed * dt;
+            }
+        }
+        requestAnimationFrame(sweepLoop);
+
+        const sweepBtn = document.getElementById('sweepBtn');
+        if (sweepBtn) {
+            sweepBtn.addEventListener('click', () => {
+                sweepActive = !sweepActive;
+                if (sweepActive) {
+                    sweepBtn.textContent = '⏸ Остановить';
+                    sweepBtn.style.background = '#0d9488';
+                } else {
+                    sweepBtn.textContent = '▶ Вращать прямоугольник R×h';
+                    sweepBtn.style.background = '#ec489a';
+                }
+            });
+        }
 
         // ===== ПОЛЗУНКИ =====
         const sliderR = document.getElementById('sliderR');
