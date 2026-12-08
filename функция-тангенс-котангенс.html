@@ -117,7 +117,7 @@
             .example:hover, .formula-block:hover, .important:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
         }
 
-        /* ===== Вкладки моделей (как в физике) ===== */
+        /* ===== Вкладки моделей ===== */
         .model-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
         .model-tab {
             padding: 10px 22px; border-radius: 20px;
@@ -131,6 +131,60 @@
         .model-content { display: none; }
         .model-content.active { display: block; animation: fadeIn 0.25s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ===== Прокрутка и фуллскрин ===== */
+        .graph-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background: var(--canvas-bg);
+            border-radius: 16px;
+            padding: 8px;
+            margin: 12px 0;
+        }
+        .graph-scroll canvas {
+            display: block;
+            border-radius: 12px;
+            background: var(--canvas-fill);
+        }
+        @media (max-width: 750px) {
+            .graph-scroll canvas.big-graph { min-width: 1100px; }
+        }
+        .btn-fullscreen {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-top: 8px; background: var(--info-bg); color: var(--text);
+            border: 1px solid var(--border); padding: 8px 16px; border-radius: 20px;
+            font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-fullscreen:hover { background: var(--border); }
+
+        .fullscreen-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9); z-index: 9999;
+            display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .fullscreen-overlay.show { display: flex; opacity: 1; }
+        .fullscreen-content {
+            position: relative; width: 100vw; height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--canvas-bg);
+        }
+        .fullscreen-content canvas { width: 100%; height: 100%; max-width: 100vw; max-height: 100vh; display: block; }
+        .btn-close-fullscreen {
+            position: fixed; top: 16px; right: 16px;
+            background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.35);
+            color: white; font-size: 22px; width: 48px; height: 48px; border-radius: 50%;
+            cursor: pointer; z-index: 10001;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+            transition: background 0.2s, transform 0.15s;
+        }
+        .btn-close-fullscreen:hover { background: rgba(239,68,68,0.85); transform: scale(1.06); }
+
+        /* Мини-графики в задачах */
+        .mini-graph-wrap { display: flex; justify-content: center; margin: 12px 0 4px; }
+        .mini-graph-wrap canvas { max-width: 100%; height: auto; border-radius: 12px; background: var(--canvas-fill); }
     </style>
     <script>
         MathJax = {
@@ -186,6 +240,18 @@
                 <p>Тангенс — это <strong>отношение катетов</strong> прямоугольного треугольника. Если угол $\alpha$ острый, то:</p>
                 <div class="formula-block">$\tg \alpha = \dfrac{\text{противолежащий катет}}{\text{прилежащий катет}} = \dfrac{\sin\alpha}{\cos\alpha}$</div>
                 <p>В отличие от синуса и косинуса, тангенс может быть <strong>любым</strong> числом: катеты могут быть сколь угодно разной длины. Но есть ограничение: $\cos\alpha \neq 0$, иначе знаменатель обращается в нуль — там будут <strong>асимптоты</strong> графика.</p>
+
+                <p><strong>Тангенс как функция.</strong> Если рассматривать не только острые углы, а любой угол поворота $x$ (в радианах), то $\tg x = \dfrac{\sin x}{\cos x}$ — это <strong>функция</strong>: каждому допустимому $x$ ставится в соответствие число $\tg x$. Область определения — все $x$, кроме $\dfrac{\pi}{2}+\pi n$; область значений — вся числовая прямая. Функция нечётная и периодическая с периодом $\pi$.</p>
+
+                <p><strong>Тангенс и угол наклона прямой.</strong> Если прямая задана уравнением $y = kx + b$, то её <strong>угловой коэффициент</strong> $k$ равен тангенсу угла наклона этой прямой к оси $OX$: $k = \tg\alpha$. Чем больше угол $\alpha$, тем круче идёт прямая; при $\alpha \to \dfrac{\pi}{2}$ наклон становится почти вертикальным, а $\tg\alpha \to \infty$ — это и есть асимптота. Именно поэтому тангенс описывает <strong>наклон</strong>: уклон дороги, крутизну крыши, скорость изменения величины.</p>
+
+                <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:12px 0;">
+                    <div class="graph-container" style="flex:1 1 320px;min-width:280px;">
+                        <canvas id="tan_slope_canvas" width="360" height="260"></canvas>
+                        <div class="graph-label">Прямая $y = kx$, где $k = \tg\alpha$ — угол наклона</div>
+                    </div>
+                </div>
+
                 <p>Подвигайте ползунок угла — видно, как треугольник меняется, а отношение $\tg\alpha$ уходит в бесконечность при приближении к $\pi/2$ (и к $-\pi/2$).</p>
 
                 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:12px 0;">
@@ -202,8 +268,8 @@
                 <div class="controls-panel">
                     <div class="control-row">
                         <label for="tan_angle_slider">Угол α:</label>
-                        <input type="range" id="tan_angle_slider" min="-1.4" max="1.4" step="0.01" value="0.6">
-                        <span class="control-value" id="tan_angle_value">α = 0,60 рад</span>
+                        <input type="range" id="tan_angle_slider" min="0" max="89" step="1" value="0">
+                        <span class="control-value" id="tan_angle_value">α = 0°</span>
                     </div>
                     <div class="control-buttons">
                         <button class="btn-reset" type="button" onclick="animateTangentAngle()">▶ Анимировать</button>
@@ -269,10 +335,13 @@
             </div>
             <div class="section-content">
                 <p>График $y = \tg x$ называется <strong>тангенсоидой</strong>. Она состоит из бесконечного числа одинаковых ветвей, разделённых вертикальными асимптотами $x = \dfrac{\pi}{2} + \pi n$.</p>
-                <div class="graph-container">
-                    <canvas id="tan_main_canvas" width="800" height="420"></canvas>
-                    <div class="graph-label">$y = \tg x$: ветви уходят в бесконечность, не пересекая асимптоты</div>
+                <div class="graph-scroll">
+                    <canvas id="tan_main_canvas" class="big-graph" width="1400" height="520"></canvas>
                 </div>
+                <div style="text-align:center;">
+                    <button class="btn-fullscreen" type="button" onclick="openFullscreen('tan_main_canvas')">⛶ На весь экран</button>
+                </div>
+                <div class="graph-label">$y = \tg x$: ветви уходят в бесконечность, не пересекая асимптоты</div>
                 <div class="example">
                     <strong>📌 Как читать график:</strong><br>
                     • В точке $x = 0$: $\tg 0 = 0$.<br>
@@ -294,18 +363,24 @@
                     <span class="step">Решение.</span>
                     $\tg\dfrac{\pi}{3} = \dfrac{\sin(\pi/3)}{\cos(\pi/3)} = \dfrac{\sqrt{3}/2}{1/2} = \sqrt{3}$.<br>
                     <span class="result">Ответ: $\sqrt{3}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_ex1" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Точка $\left(\dfrac{\pi}{3}; \sqrt{3}\right)$ на тангенсоиде</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Пример 2 (уравнение).</strong> Решить $\tg x = 1$.<br><br>
                     <span class="step">Решение.</span>
                     $x = \arctg 1 + \pi n = \dfrac{\pi}{4} + \pi n$, $n \in \mathbb{Z}$.<br>
                     <span class="result">Ответ: $x = \dfrac{\pi}{4} + \pi n$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_ex2" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Пересечение $y=\tg x$ с прямой $y=1$: точки $\dfrac{\pi}{4}+\pi n$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Пример 3 (нечётность).</strong> Вычислить $\tg(-30°)$.<br><br>
                     <span class="step">Решение.</span>
                     $\tg(-30°) = -\tg 30° = -\dfrac{1}{\sqrt{3}} = -\dfrac{\sqrt{3}}{3}$.<br>
                     <span class="result">Ответ: $-\dfrac{\sqrt{3}}{3}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_ex3" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Симметрия: $\tg(-\pi/6) = -\tg(\pi/6)$</div>
                 </div>
             </div>
         </div>
@@ -321,18 +396,24 @@
                     <span class="step">Решение.</span>
                     Аргумент $2x \neq \dfrac{\pi}{2} + \pi n$, значит $x \neq \dfrac{\pi}{4} + \dfrac{\pi n}{2}$, $n \in \mathbb{Z}$.<br>
                     <span class="result">Ответ: $x \neq \dfrac{\pi}{4} + \dfrac{\pi n}{2}$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_task1" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Асимптоты $y=\tg(2x)$: $x=\dfrac{\pi}{4}+\dfrac{\pi n}{2}$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Задача №2.</strong> Найти период функции $y = \tg(3x)$.<br><br>
                     <span class="step">Решение.</span>
                     Период $\tg(3x)$ равен $T = \dfrac{\pi}{3}$.<br>
                     <span class="result">Ответ: $\dfrac{\pi}{3}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_task2" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Две соседние ветви $y=\tg(3x)$ — сдвиг на $T=\pi/3$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Задача №3.</strong> Решить неравенство $\tg x > 1$.<br><br>
                     <span class="step">Решение.</span>
                     На каждом периоде $x \in \left(\dfrac{\pi}{4} + \pi n; \dfrac{\pi}{2} + \pi n\right)$.<br>
                     <span class="result">Ответ: $x \in \left(\dfrac{\pi}{4} + \pi n; \dfrac{\pi}{2} + \pi n\right)$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_tan_task3" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Закрашено: где $\tg x > 1$ на одном периоде</div>
                 </div>
             </div>
         </div>
@@ -381,6 +462,11 @@
                 <p>Котангенс — это <strong>«перевёрнутый» тангенс</strong>: отношение прилежащего катета к противолежащему.</p>
                 <div class="formula-block">$\ctg \alpha = \dfrac{\text{прилежащий катет}}{\text{противолежащий катет}} = \dfrac{\cos\alpha}{\sin\alpha} = \dfrac{1}{\tg\alpha}$</div>
                 <p>Котангенс определён при $\sin\alpha \neq 0$, то есть везде, кроме $x = \pi n$. Там — вертикальные асимптоты. При переходе через асимптоту котангенс меняет знак с $+\infty$ на $-\infty$.</p>
+
+                <p><strong>Котангенс как функция.</strong> Как и тангенс, котангенс — это функция угла: $\ctg x = \dfrac{\cos x}{\sin x}$. Она определена при $x \neq \pi n$, нечётна, периодична с периодом $\pi$, принимает все действительные значения. В отличие от тангенса, она <strong>убывает</strong> на каждом промежутке $(\pi n; \pi+\pi n)$.</p>
+
+                <p><strong>Котангенс и наклон.</strong> Если прямая имеет угловой коэффициент $k = \tg\alpha$, то $\ctg\alpha = \dfrac{1}{k}$ — это «обратная крутизна». Когда $\tg\alpha$ велик (почти вертикально), $\ctg\alpha$ близок к нулю; когда прямая почти горизонтальна, $\ctg\alpha$ велик. Формула $\ctg\alpha = \tg\left(\dfrac{\pi}{2}-\alpha\right)$ показывает: котангенс — это тангенс дополнительного угла.</p>
+
                 <p>Подвигайте ползунок — видно, как треугольник «поворачивается», и отношение $\ctg\alpha$ уходит в бесконечность при приближении к $0$ или $\pi$.</p>
 
                 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:12px 0;">
@@ -397,8 +483,8 @@
                 <div class="controls-panel">
                     <div class="control-row">
                         <label for="cot_angle_slider">Угол α:</label>
-                        <input type="range" id="cot_angle_slider" min="0.1" max="3.04" step="0.01" value="1.1">
-                        <span class="control-value" id="cot_angle_value">α = 1,10 рад</span>
+                        <input type="range" id="cot_angle_slider" min="5" max="95" step="1" value="5">
+                        <span class="control-value" id="cot_angle_value">α = 5°</span>
                     </div>
                     <div class="control-buttons">
                         <button class="btn-reset" type="button" onclick="animateCotangentAngle()">▶ Анимировать</button>
@@ -464,10 +550,13 @@
             </div>
             <div class="section-content">
                 <p>График $y = \ctg x$ — это «перевёрнутая» и сдвинутая тангенсоида. Ветви разделены асимптотами $x = \pi n$, и на каждом промежутке функция <strong>убывает</strong>.</p>
-                <div class="graph-container">
-                    <canvas id="cot_main_canvas" width="800" height="420"></canvas>
-                    <div class="graph-label">$y = \ctg x$: ветви убывают, не пересекая асимптоты</div>
+                <div class="graph-scroll">
+                    <canvas id="cot_main_canvas" class="big-graph" width="1400" height="520"></canvas>
                 </div>
+                <div style="text-align:center;">
+                    <button class="btn-fullscreen" type="button" onclick="openFullscreen('cot_main_canvas')">⛶ На весь экран</button>
+                </div>
+                <div class="graph-label">$y = \ctg x$: ветви убывают, не пересекая асимптоты</div>
                 <div class="example">
                     <strong>📌 Как читать график:</strong><br>
                     • При $x \to 0^+$ $\ctg x \to +\infty$ — асимптота $x = 0$.<br>
@@ -489,18 +578,24 @@
                     <span class="step">Решение.</span>
                     $\ctg\dfrac{\pi}{3} = \dfrac{\cos(\pi/3)}{\sin(\pi/3)} = \dfrac{1/2}{\sqrt{3}/2} = \dfrac{1}{\sqrt{3}} = \dfrac{\sqrt{3}}{3}$.<br>
                     <span class="result">Ответ: $\dfrac{\sqrt{3}}{3}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_ex1" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Точка $\left(\dfrac{\pi}{3}; \dfrac{\sqrt{3}}{3}\right)$ на котангенсоиде</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Пример 2 (уравнение).</strong> Решить $\ctg x = 1$.<br><br>
                     <span class="step">Решение.</span>
                     $x = \operatorname{arcctg}\,1 + \pi n = \dfrac{\pi}{4} + \pi n$, $n \in \mathbb{Z}$.<br>
                     <span class="result">Ответ: $x = \dfrac{\pi}{4} + \pi n$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_ex2" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Пересечение $y=\ctg x$ с $y=1$: точки $\dfrac{\pi}{4}+\pi n$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Пример 3 (связь с тангенсом).</strong> Доказать, что $\ctg x = \tg\left(\dfrac{\pi}{2} - x\right)$.<br><br>
                     <span class="step">Решение.</span>
                     По формуле приведения: $\tg\left(\dfrac{\pi}{2} - x\right) = \dfrac{\sin(\pi/2 - x)}{\cos(\pi/2 - x)} = \dfrac{\cos x}{\sin x} = \ctg x$.<br>
                     <span class="result">Тождество доказано.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_ex3" width="420" height="220"></canvas></div>
+                    <div class="graph-label">$y=\ctg x$ и $y=\tg(\pi/2 - x)$ совпадают</div>
                 </div>
             </div>
         </div>
@@ -516,18 +611,24 @@
                     <span class="step">Решение.</span>
                     Аргумент $3x \neq \pi n$, значит $x \neq \dfrac{\pi n}{3}$, $n \in \mathbb{Z}$.<br>
                     <span class="result">Ответ: $x \neq \dfrac{\pi n}{3}$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_task1" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Асимптоты $y=\ctg(3x)$: $x=\dfrac{\pi n}{3}$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Задача №2.</strong> Найти период функции $y = \ctg\left(\dfrac{x}{2}\right)$.<br><br>
                     <span class="step">Решение.</span>
                     Период равен $T = \dfrac{\pi}{1/2} = 2\pi$.<br>
                     <span class="result">Ответ: $2\pi$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_task2" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Сдвиг между ветвями $y=\ctg(x/2)$: $T=2\pi$</div>
                 </div>
                 <div class="example" style="margin-top:12px;">
                     <strong>Задача №3.</strong> Решить неравенство $\ctg x < 0$.<br><br>
                     <span class="step">Решение.</span>
                     $\ctg x < 0$ на каждом периоде при $x \in \left(\dfrac{\pi}{2} + \pi n; \pi + \pi n\right)$.<br>
                     <span class="result">Ответ: $x \in \left(\dfrac{\pi}{2} + \pi n; \pi + \pi n\right)$, $n \in \mathbb{Z}$.</span>
+                    <div class="mini-graph-wrap"><canvas id="mini_cot_task3" width="420" height="220"></canvas></div>
+                    <div class="graph-label">Закрашено: где $\ctg x < 0$ на одном периоде</div>
                 </div>
             </div>
         </div>
@@ -571,6 +672,14 @@
     <a href="trigonometry.html" class="back-link">← Назад к тригонометрии</a>
 </div>
 
+<!-- Модальное окно фуллскрина -->
+<div class="fullscreen-overlay" id="fs-overlay" onclick="if(event.target===this) closeFullscreen()">
+    <div class="fullscreen-content">
+        <canvas id="fs-canvas"></canvas>
+    </div>
+    <button class="btn-close-fullscreen" type="button" onclick="closeFullscreen()" aria-label="Закрыть">✕</button>
+</div>
+
 <script>
     (function () {
         if (localStorage.getItem('mathTheme') === 'light') {
@@ -583,7 +692,7 @@
         document.querySelectorAll('.model-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
         document.getElementById('tab-tan').classList.toggle('active', tab === 'tan');
         document.getElementById('tab-cot').classList.toggle('active', tab === 'cot');
-        setTimeout(() => { redrawAllTangents(); renderTangentInteractive(); renderCotangentInteractive(); }, 50);
+        setTimeout(() => { redrawAllTangents(); renderTangentInteractive(); renderCotangentInteractive(); drawAllMiniGraphs(); }, 50);
     }
     window.switchTangentTab = switchTangentTab;
 
@@ -592,10 +701,49 @@
         if (!section) return;
         section.classList.toggle('collapsed');
         titleEl.setAttribute('aria-expanded', String(!section.classList.contains('collapsed')));
-        setTimeout(redrawAllTangents, 450);
+        setTimeout(() => { redrawAllTangents(); drawAllMiniGraphs(); }, 450);
     }
     function handleSectionKey(e, titleEl) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSection(titleEl); }
+    }
+
+    // ====== Фуллскрин ======
+    function openFullscreen(srcCanvasId) {
+        const src = document.getElementById(srcCanvasId);
+        const overlay = document.getElementById('fs-overlay');
+        const dst = document.getElementById('fs-canvas');
+        if (!src || !overlay || !dst) return;
+        dst.width = src.width;
+        dst.height = src.height;
+        overlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+        drawFullscreenGraph(srcCanvasId, dst);
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const ratio = Math.min(vw / dst.width, vh / dst.height);
+        dst.style.width = (dst.width * ratio) + 'px';
+        dst.style.height = (dst.height * ratio) + 'px';
+    }
+    function closeFullscreen() {
+        document.getElementById('fs-overlay').classList.remove('show');
+        document.body.style.overflow = '';
+    }
+    window.openFullscreen = openFullscreen;
+    window.closeFullscreen = closeFullscreen;
+
+    function drawFullscreenGraph(srcCanvasId, dst) {
+        if (srcCanvasId === 'tan_main_canvas') {
+            drawTrigTo(dst, x => Math.tan(x), -3*Math.PI/2, 3*Math.PI/2, -4, 4, {
+                color: '#3b82f6', domain: x => Math.abs(Math.cos(x)) > 1e-6,
+                asymptotes: [-3*Math.PI/2, -Math.PI/2, Math.PI/2, 3*Math.PI/2],
+                highlight: activePropTan ? getHighlightTan(activePropTan) : null
+            });
+        } else if (srcCanvasId === 'cot_main_canvas') {
+            drawTrigTo(dst, x => 1/Math.tan(x), -Math.PI, 2*Math.PI, -4, 4, {
+                color: '#3b82f6', domain: x => Math.abs(Math.sin(x)) > 1e-6,
+                asymptotes: [-Math.PI, 0, Math.PI, 2*Math.PI],
+                highlight: activePropCot ? getHighlightCot(activePropCot) : null
+            });
+        }
     }
 
     function fracPiTan(x) {
@@ -615,9 +763,9 @@
         return sign + abs + 'π/4';
     }
 
-    function drawTrig(canvasId, fn, xMin, xMax, yMin, yMax, options) {
+    // ====== Универсальная отрисовка графика (с квадратной сеткой) ======
+    function drawTrigTo(canvas, fn, xMin, xMax, yMin, yMax, options) {
         options = options || {};
-        const canvas = document.getElementById(canvasId);
         if (!canvas) return false;
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
@@ -629,27 +777,38 @@
         const axisText = isLight ? '#1e3a5f' : '#cbdbe6';
         const subText = isLight ? '#5a7a94' : '#8ba5b8';
 
-        function toX(x) { return pad + (x - xMin) / (xMax - xMin) * pw; }
-        function toY(y) { return h - pad - (y - yMin) / (yMax - yMin) * ph; }
-
         ctx.fillStyle = isLight ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
 
-        // сетка
+        // ====== КВАДРАТНАЯ СЕТКА ======
+        const cellPx = 30;
+        const stepMathX = Math.PI / 6;
+        const stepMathY = 0.5;
+
+        const rangeX = xMax - xMin;
+        const scaleX = pw / rangeX;
+        const scaleY = scaleX * (stepMathX / stepMathY);
+
+        const centerY = (yMin + yMax) / 2;
+        const newRangeY = ph / scaleY;
+        const newYMin = centerY - newRangeY / 2;
+        const newYMax = centerY + newRangeY / 2;
+
+        function toX(x) { return pad + (x - xMin) / rangeX * pw; }
+        function toY(y) { return h - pad - (y - newYMin) / newRangeY * ph; }
+
         ctx.strokeStyle = gridColor;
         ctx.lineWidth = 1;
-        const stepX = Math.PI / 4;
-        for (let x = Math.ceil(xMin / stepX) * stepX; x <= xMax + 1e-6; x += stepX) {
+
+        for (let x = Math.ceil(xMin / stepMathX) * stepMathX; x <= xMax + 1e-6; x += stepMathX) {
             const sx = toX(x);
             ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
         }
-        const stepY = 1;
-        for (let y = Math.ceil(yMin / stepY) * stepY; y <= yMax + 1e-6; y += stepY) {
+        for (let y = Math.ceil(newYMin / stepMathY) * stepMathY; y <= newYMax + 1e-6; y += stepMathY) {
             const sy = toY(y);
             ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
         }
 
-        // вертикальные асимптоты (постоянный пунктир)
         if (options.asymptotes) {
             ctx.save();
             ctx.setLineDash([6, 6]);
@@ -666,26 +825,9 @@
             ctx.restore();
         }
 
-        // горизонтальные линии
-        if (options.hlines) {
-            ctx.save();
-            ctx.setLineDash([6, 6]);
-            ctx.lineWidth = 1.5;
-            options.hlines.forEach(hl => {
-                if (hl.y < yMin || hl.y > yMax) return;
-                ctx.strokeStyle = hl.color || '#888';
-                const sy = toY(hl.y);
-                ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
-            });
-            ctx.restore();
-        }
-
-        // подсветка свойств
         if (options.highlight) {
             const hl = options.highlight;
-
             if (hl.type === 'signarea' && hl.fn) {
-                // зелёный/красный между кривой и осью OX
                 const fnH = hl.fn;
                 const step = (xMax - xMin) / 2000;
                 for (let x = xMin; x < xMax; x += step) {
@@ -696,18 +838,11 @@
                     const mid = (y1 + y2) / 2;
                     if (Math.abs(mid) < 1e-9) continue;
                     ctx.fillStyle = mid > 0 ? 'rgba(34,197,94,0.22)' : 'rgba(239,68,68,0.20)';
-                    const sx1 = toX(x);
-                    const sx2 = toX(x + step);
-                    const sy1 = toY(y1);
-                    const sy2 = toY(y2);
-                    const sy0 = toY(0);
+                    const sx1 = toX(x), sx2 = toX(x + step);
+                    const sy1 = toY(y1), sy2 = toY(y2), sy0 = toY(0);
                     ctx.beginPath();
-                    ctx.moveTo(sx1, sy0);
-                    ctx.lineTo(sx1, sy1);
-                    ctx.lineTo(sx2, sy2);
-                    ctx.lineTo(sx2, sy0);
-                    ctx.closePath();
-                    ctx.fill();
+                    ctx.moveTo(sx1, sy0); ctx.lineTo(sx1, sy1); ctx.lineTo(sx2, sy2); ctx.lineTo(sx2, sy0);
+                    ctx.closePath(); ctx.fill();
                 }
             } else if (hl.type === 'asymptotes' && hl.xs) {
                 ctx.save();
@@ -716,10 +851,7 @@
                 hl.xs.forEach(xa => {
                     if (xa < xMin || xa > xMax) return;
                     const sx = toX(xa);
-                    ctx.beginPath();
-                    ctx.moveTo(sx, pad);
-                    ctx.lineTo(sx, h - pad);
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
                 });
                 ctx.restore();
             } else if (hl.type === 'bands' && hl.bands) {
@@ -729,6 +861,30 @@
                         ctx.fillStyle = b.color;
                         ctx.fillRect(toX(x1), pad, toX(x2) - toX(x1), ph);
                     }
+                });
+            } else if (hl.type === 'domain-gaps') {
+                const gaps = hl.gaps || [];
+                const gs = gaps.filter(g => g >= xMin && g <= xMax).sort((a,b)=>a-b);
+                const bounds = [xMin, ...gs, xMax];
+                for (let i = 0; i < bounds.length - 1; i++) {
+                    const a = bounds[i], b = bounds[i+1];
+                    if (b - a < 1e-6) continue;
+                    const pad0 = 0.02;
+                    const x1 = a + (i === 0 ? 0 : pad0);
+                    const x2 = b - (i === bounds.length - 2 ? 0 : pad0);
+                    if (x2 <= x1) continue;
+                    ctx.fillStyle = 'rgba(34,197,94,0.25)';
+                    ctx.fillRect(toX(x1), toY(0) - 8, toX(x2) - toX(x1), 16);
+                }
+                gs.forEach(gx => {
+                    const sx = toX(gx), sy = toY(0);
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2.5;
+                    const r = 7;
+                    ctx.beginPath();
+                    ctx.moveTo(sx - r, sy - r); ctx.lineTo(sx + r, sy + r);
+                    ctx.moveTo(sx + r, sy - r); ctx.lineTo(sx - r, sy + r);
+                    ctx.stroke();
                 });
             } else if (hl.type === 'axis-x') {
                 ctx.fillStyle = 'rgba(34, 197, 94, 0.18)';
@@ -756,7 +912,7 @@
                     for (let x = a; x <= b; x += dx) {
                         let y;
                         try { y = fn(x); } catch(e) { first = true; continue; }
-                        if (!isFinite(y) || y < yMin - 0.5 || y > yMax + 0.5) { first = true; continue; }
+                        if (!isFinite(y) || y < newYMin - 0.5 || y > newYMax + 0.5) { first = true; continue; }
                         const sx = toX(x), sy = toY(y);
                         if (first) { ctx.moveTo(sx, sy); first = false; }
                         else ctx.lineTo(sx, sy);
@@ -786,7 +942,6 @@
         ctx.fillText('y', oy + 10, pad + 14);
         ctx.fillText('0', oy - 14, ox + 16);
 
-        // подписи по x
         ctx.font = '12px "Segoe UI", sans-serif';
         ctx.fillStyle = subText;
         ctx.textAlign = 'center';
@@ -797,11 +952,11 @@
         }
         ctx.textAlign = 'right';
         [-3, -2, -1, 1, 2, 3].forEach(y => {
-            if (y < yMin || y > yMax) return;
+            if (y < newYMin || y > newYMax) return;
             ctx.fillText(String(y).replace('.', ','), oy - 6, toY(y) + 4);
         });
 
-        // сам график
+        // график
         ctx.strokeStyle = options.color || '#3b82f6';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -813,14 +968,17 @@
             let y;
             try { y = fn(x); } catch(e) { first = true; continue; }
             if (y === null || y === undefined || isNaN(y) || !isFinite(y)) { first = true; continue; }
-            if (y < yMin - 0.5 || y > yMax + 0.5) { first = true; continue; }
+            if (y < newYMin - 0.5 || y > newYMax + 0.5) { first = true; continue; }
             const sx = toX(x), sy = toY(y);
             if (first) { ctx.moveTo(sx, sy); first = false; }
             else ctx.lineTo(sx, sy);
         }
         ctx.stroke();
-
         return true;
+    }
+
+    function drawTrig(canvasId, fn, xMin, xMax, yMin, yMax, options) {
+        return drawTrigTo(document.getElementById(canvasId), fn, xMin, xMax, yMin, yMax, options);
     }
 
     let activePropTan = null;
@@ -828,7 +986,7 @@
 
     function getHighlightTan(prop) {
         switch (prop) {
-            case 'domain':   return { type: 'axis-x' };
+            case 'domain':   return { type: 'domain-gaps', gaps: [-3*Math.PI/2, -Math.PI/2, Math.PI/2, 3*Math.PI/2] };
             case 'range':    return { type: 'range' };
             case 'odd':      return { type: 'points', points: [
                 { x: -Math.PI/4, y: -1 }, { x: Math.PI/4, y: 1 },
@@ -852,7 +1010,7 @@
 
     function getHighlightCot(prop) {
         switch (prop) {
-            case 'domain':   return { type: 'axis-x' };
+            case 'domain':   return { type: 'domain-gaps', gaps: [-Math.PI, 0, Math.PI, 2*Math.PI] };
             case 'range':    return { type: 'range' };
             case 'odd':      return { type: 'points', points: [
                 { x: -Math.PI/4, y: -1 }, { x: Math.PI/4, y: 1 },
@@ -889,20 +1047,26 @@
         });
     }
 
-    // ===== Интерактив для tan =====
+    // ====== Интерактив для tan ======
     let tanAnimId = null;
-    function renderTangentInteractive() {
+           function renderTangentInteractive() {
         const canvas = document.getElementById('tan_triangle_canvas');
         const gCanvas = document.getElementById('tan_unfold_canvas');
         const slider = document.getElementById('tan_angle_slider');
         const valEl = document.getElementById('tan_angle_value');
         if (!canvas || !gCanvas || !slider) return;
-        const alpha = parseFloat(slider.value);
-        if (valEl) valEl.textContent = 'α = ' + alpha.toFixed(2).replace('.', ',') + ' рад';
-        drawTangentTriangle(canvas, alpha);
-        drawTangentGraphPiece(gCanvas, alpha);
+
+        const alphaDeg = parseFloat(slider.value);
+        const alphaRad = alphaDeg * Math.PI / 180;
+
+        if (valEl) valEl.textContent = 'α = ' + alphaDeg + '°';
+
+        drawTangentTriangle(canvas, alphaRad);
+        drawTangentGraphPiece(gCanvas, alphaRad, alphaDeg);
+        drawSlopeGraph(alphaRad);
     }
 
+    // Отрисовка треугольника тангенса
     function drawTangentTriangle(canvas, alpha) {
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
@@ -910,96 +1074,272 @@
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
-        const ox = 40, oy = h - 30;
-        const scale = 90;
-        const A = { x: ox, y: oy };
-        const B = { x: ox + scale, y: oy };
+
+        const ox = 40, oy = h - 40;
         const tgVal = Math.tan(alpha);
-        const H = Math.max(-250, Math.min(250, scale * tgVal));
-        const C = { x: B.x, y: B.y - H };
+
+        const maxW = w - ox - 20;
+        const maxH = oy - 20;
+
+        const baseAdj = 100;
+        let scale = 1;
+        if (Math.abs(tgVal) > 0.01) {
+            scale = Math.min(1, maxH / Math.abs(tgVal * baseAdj));
+        }
+        const adj = baseAdj;
+        const opp = tgVal * baseAdj * scale;
+
+        const A = { x: ox, y: oy };
+        const B = { x: ox + adj, y: oy };
+        const C = { x: B.x, y: B.y - opp };
+
+        // Сетка (квадратная)
+        ctx.strokeStyle = light ? '#e8eef5' : '#1e2a36';
+        ctx.lineWidth = 1;
+        const cellSize = 20;
+        for (let px = ox; px <= w; px += cellSize) {
+            ctx.beginPath(); ctx.moveTo(px, oy); ctx.lineTo(px, 20); ctx.stroke();
+        }
+        for (let py = oy; py >= 0; py -= cellSize) {
+            ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(w, py); ctx.stroke();
+        }
+
         ctx.strokeStyle = light ? '#5b7c9c' : '#8899aa';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.stroke();
-        // дуга угла
-        const minSide = Math.min(scale, Math.abs(H));
-        const rArc = Math.min(30, minSide - 4);
+
+        const minSide = Math.min(adj, Math.abs(opp));
+        let rArc = Math.min(30, minSide * 0.4);
+        if (rArc < 10) rArc = 10;
+        if (rArc > minSide - 4) rArc = Math.max(6, minSide - 4);
+
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(A.x, A.y, Math.max(6, rArc), 0, -alpha, true); ctx.stroke();
-        // подписи
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(A.x, A.y, rArc, 0, -alpha, true); ctx.stroke();
+
         ctx.fillStyle = light ? '#1e3a5f' : '#cbdbe6';
-        ctx.font = '13px "Segoe UI", sans-serif';
-        ctx.fillText('прилежащий', A.x + 10, A.y + 18);
-        ctx.fillText('противолежащий', B.x + 6, (B.y + C.y)/2);
+        ctx.font = '12px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('прилежащий', A.x + adj/2, A.y + 18);
+        ctx.save();
+        ctx.translate(B.x + 12, (B.y + C.y)/2);
+        ctx.rotate(-Math.PI/2);
+        ctx.fillText('противолежащий', 0, 0);
+        ctx.restore();
+
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('α', A.x + Math.max(12, rArc + 4), A.y - 6);
-        // значение тангенса
+        ctx.font = 'bold 14px "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('α', A.x + rArc + 6, A.y - 8);
+
         ctx.fillStyle = '#1abc9c';
         ctx.font = 'bold 15px "Segoe UI", sans-serif';
-        ctx.fillText('tg α = ' + (isFinite(tgVal) ? tgVal.toFixed(2).replace('.', ',') : '∞'), w - 140, 30);
+        ctx.textAlign = 'right';
+        const tgShow = isFinite(tgVal) ? tgVal.toFixed(2).replace('.', ',') : '∞';
+        ctx.fillText('tg α = ' + tgShow, w - 14, 28);
     }
 
-    function drawTangentGraphPiece(canvas, alpha) {
+                   function drawTangentGraphPiece(canvas, alphaRad, alphaDeg) {
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
         const pad = 40;
-        const pw = w - 2*pad, ph = h - 2*pad;
-        const xMin = -Math.PI/2 + 0.01, xMax = Math.PI/2 - 0.01;
-        const yMin = -4, yMax = 4;
+
         const light = document.documentElement.classList.contains('light-mode');
         const axisColor = light ? '#5b7c9c' : '#8899aa';
         const gridColor = light ? '#dce3ec' : '#2a3a4a';
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
-        function toX(x){ return pad + (x - xMin) / (xMax - xMin) * pw; }
-        function toY(y){ return h - pad - (y - yMin) / (yMax - yMin) * ph; }
+
+        // УВЕЛИЧИВАЕМ КЛЕТКУ (было 35, стало 45)
+        const cellPx = 45;
+
+        const originX = pad + 2 * cellPx;
+        // Опускаем график на 1 клетку вниз
+        const originY = h - pad - 1 * cellPx;
+
+        const stepMathX = Math.PI / 6;
+        const stepMathY = 0.5;
+
+        // Жестко задаем правую границу: П/2 + 1 клетка (4 клетки)
+        const cellsRight = 4;
+        const xMax = cellsRight * stepMathX;
+        const xMin = -2 * stepMathX;
+
+        const yMax = 8 * stepMathY;
+        const yMin = -1 * stepMathY;
+
+        function toX(x){ return originX + x / stepMathX * cellPx; }
+        function toY(y){ return originY - y / stepMathY * cellPx; }
+
+        // Сетка
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
-        for (let x = -Math.PI/2 + Math.PI/4; x < Math.PI/2; x += Math.PI/4) {
-            const sx = toX(x);
-            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h-pad); ctx.stroke();
+
+        // Рисуем сетку ТОЛЬКО до xMax (правая граница)
+        const rightLimitPx = toX(xMax);
+        for (let i = -2; i <= cellsRight; i++) {
+            const sx = originX + i * cellPx;
+            if (sx > rightLimitPx + 1) continue;
+            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
         }
-        for (let y = -4; y <= 4; y += 1) {
-            const sy = toY(y);
-            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w-pad, sy); ctx.stroke();
+
+        for (let i = -2; i <= 8; i++) {
+            const sy = originY - i * cellPx;
+            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(rightLimitPx, sy); ctx.stroke();
         }
+
+        // Оси (тоже обрезаем справа)
         ctx.strokeStyle = axisColor; ctx.lineWidth = 2;
-        const ox = toY(0), oy = toX(0);
-        ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w-pad, ox); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h-pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, originY); ctx.lineTo(rightLimitPx, originY); ctx.stroke(); // OX
+        ctx.beginPath(); ctx.moveTo(originX, pad); ctx.lineTo(originX, h - pad); ctx.stroke(); // OY
+
+        // Подписи осей
         ctx.fillStyle = light ? '#5a7a94' : '#8ba5b8';
         ctx.font = '12px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('−π/2', toX(-Math.PI/2 + 0.05), ox + 16);
-        ctx.fillText('0', toX(0), ox + 16);
-        ctx.fillText('π/2', toX(Math.PI/2 - 0.05), ox + 16);
+        ctx.fillText('0', originX, originY + 18);
+
+        // Подписи по X (с индивидуальным смещением, чтобы не наезжали)
+        const xLabels = [
+            { val: Math.PI/6, text: 'π/6', offset: 0 },
+            { val: Math.PI/4, text: 'π/4', offset: 0 },
+            { val: Math.PI/3, text: 'π/3', offset: 0 },
+            { val: Math.PI/2, text: 'π/2', offset: 0 }
+        ];
+        xLabels.forEach(l => {
+            if (l.val <= xMax) {
+                ctx.fillText(l.text, toX(l.val) + l.offset, originY + 20);
+            }
+        });
+
+        // Асимптота x = pi/2
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = light ? '#b91c1c' : '#f87171';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(toX(Math.PI/2), pad);
+        ctx.lineTo(toX(Math.PI/2), h - pad);
+        ctx.stroke();
+        ctx.restore();
+
+        // Подписи по Y
+        const yLabels = [
+            { val: Math.sqrt(3)/3, text: '√3/3' },
+            { val: 1, text: '1' },
+            { val: Math.sqrt(3), text: '√3' },
+            { val: 2, text: '2' },
+            { val: 3, text: '3' }
+        ];
+        ctx.textAlign = 'right';
+        yLabels.forEach(l => {
+            if (l.val <= yMax) {
+                ctx.fillText(l.text, originX - 8, toY(l.val) + 4);
+            }
+        });
+
+        // График y = tg x (ТОЛЬКО до П/2)
         ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5;
         ctx.beginPath();
         let first = true;
-        for (let x = xMin; x <= xMax; x += 0.005) {
+        for (let x = 0; x < Math.PI/2 - 0.01; x += 0.005) {
             let y = Math.tan(x);
             if (!isFinite(y) || y < yMin || y > yMax) { first = true; continue; }
             const sx = toX(x), sy = toY(y);
             if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
         }
         ctx.stroke();
-        // точка с ограничением
-        let val = Math.tan(alpha);
-        if (val > 3.8) val = 3.8;
-        if (val < -3.8) val = -3.8;
-        const px = toX(alpha), py = toY(val);
+
+        // Точки для пи/6, пи/4, пи/3
+        const refPoints = [
+            { x: Math.PI/6, y: Math.sqrt(3)/3 },
+            { x: Math.PI/4, y: 1 },
+            { x: Math.PI/3, y: Math.sqrt(3) }
+        ];
+        refPoints.forEach(p => {
+            if (p.x > xMax || p.y > yMax) return;
+            const sx = toX(p.x), sy = toY(p.y);
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath(); ctx.arc(sx, sy, 4, 0, 2*Math.PI); ctx.fill();
+        });
+
+        // Текущая точка (ползунок)
+        let val = Math.tan(alphaRad);
+        if (val > yMax) val = yMax;
+        if (val < yMin) val = yMin;
+
+        const px = toX(alphaRad), py = toY(val);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.arc(px, py, 6, 0, 2*Math.PI); ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
         ctx.fillStyle = light ? '#1e3a5f' : '#cbdbe6';
         ctx.font = 'bold 12px "Segoe UI", sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('tg α = ' + Math.tan(alpha).toFixed(2).replace('.', ','), px + 8, py - 8);
+        ctx.fillText('α = ' + alphaDeg + '°', px + 8, py - 8);
     }
 
-    function animateTangentAngle() {
+        function drawSlopeGraph(alphaRad) {
+        const canvas = document.getElementById('tan_slope_canvas');
+        if (!canvas) return;
+        const k = Math.tan(alphaRad);
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const pad = 36;
+        const pw = w - 2*pad, ph = h - 2*pad;
+        const light = document.documentElement.classList.contains('light-mode');
+        const axisColor = light ? '#5b7c9c' : '#8899aa';
+        const gridColor = light ? '#dce3ec' : '#2a3a4a';
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
+        ctx.fillRect(0, 0, w, h);
+
+        // Жестко фиксируем диапазон, чтобы график не прыгал
+        const xMin = -2.5, xMax = 2.5;
+        const yMin = -4, yMax = 4;
+
+        const cellSize = 20; // Квадратная сетка
+
+        function toX(x){ return pad + (x - xMin) / (xMax - xMin) * pw; }
+        function toY(y){ return h - pad - (y - yMin) / (yMax - yMin) * ph; }
+
+        // Сетка
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+        for (let px = pad; px <= w - pad; px += cellSize) {
+            ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, h - pad); ctx.stroke();
+        }
+        for (let py = pad; py <= h - pad; py += cellSize) {
+            ctx.beginPath(); ctx.moveTo(pad, py); ctx.lineTo(w - pad, py); ctx.stroke();
+        }
+
+        // Оси
+        ctx.strokeStyle = axisColor; ctx.lineWidth = 2;
+        const ox = toY(0), oy = toX(0);
+        ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w-pad, ox); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h-pad); ctx.stroke();
+
+        // Прямая y = kx
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        let first = true;
+        for (let x = xMin; x <= xMax; x += 0.02) {
+            const y = k * x;
+            if (y < yMin - 0.5 || y > yMax + 0.5) { first = true; continue; }
+            const sx = toX(x), sy = toY(y);
+            if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        // Подпись значения k
+        ctx.fillStyle = '#1abc9c';
+        ctx.font = 'bold 13px "Segoe UI", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('k = tg α = ' + (isFinite(k) ? k.toFixed(2).replace('.', ',') : '∞'), w - 10, 20);
+    }
+
+       function animateTangentAngle() {
         stopTangentAngle();
         const slider = document.getElementById('tan_angle_slider');
         const t0 = performance.now();
@@ -1007,8 +1347,8 @@
         const start = parseFloat(slider.value);
         function step(now) {
             const t = (now - t0) / duration;
-            if (t >= 1) { slider.value = 1.4; renderTangentInteractive(); return; }
-            const a = start + (1.4 - start) * t;
+            if (t >= 1) { slider.value = 89; renderTangentInteractive(); return; }
+            const a = start + (89 - start) * t;
             slider.value = a;
             renderTangentInteractive();
             tanAnimId = requestAnimationFrame(step);
@@ -1020,14 +1360,14 @@
     }
     function resetTangentAngle() {
         stopTangentAngle();
-        document.getElementById('tan_angle_slider').value = 0.6;
+        document.getElementById('tan_angle_slider').value = 0;
         renderTangentInteractive();
     }
     window.animateTangentAngle = animateTangentAngle;
     window.stopTangentAngle = stopTangentAngle;
     window.resetTangentAngle = resetTangentAngle;
 
-    // ===== Интерактив для cot =====
+    // ====== Интерактив для cot ======
     let cotAnimId = null;
     function renderCotangentInteractive() {
         const canvas = document.getElementById('cot_triangle_canvas');
@@ -1035,12 +1375,14 @@
         const slider = document.getElementById('cot_angle_slider');
         const valEl = document.getElementById('cot_angle_value');
         if (!canvas || !gCanvas || !slider) return;
-        const alpha = parseFloat(slider.value);
-        if (valEl) valEl.textContent = 'α = ' + alpha.toFixed(2).replace('.', ',') + ' рад';
+        const alphaDeg = parseFloat(slider.value);
+        const alpha = alphaDeg * Math.PI / 180;
+        if (valEl) valEl.textContent = 'α = ' + alphaDeg + '°';
         drawCotangentTriangle(canvas, alpha);
-        drawCotangentGraphPiece(gCanvas, alpha);
+        drawCotangentGraphPiece(gCanvas, alpha, alphaDeg);
     }
 
+    // Отрисовка треугольника котангенса
     function drawCotangentTriangle(canvas, alpha) {
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
@@ -1048,99 +1390,243 @@
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
-        const ox = 40, oy = h - 30;
-        const scale = 90;
+
+        const ox = 40, oy = h - 40;
+        const ctgVal = Math.cos(alpha) / Math.sin(alpha);
+
+        const maxW = w - ox - 30;
+        const maxH = oy - 30;
+
+        const oppBase = 100;
+        const adjBase = 100;
+
+        let scaleW = 1, scaleH = 1;
+        if (isFinite(ctgVal) && Math.abs(ctgVal) > 0.01) {
+            scaleW = Math.min(1, maxW / Math.abs(ctgVal * oppBase));
+        }
+        if (Math.abs(ctgVal) > 0.01) {
+            scaleH = Math.min(1, maxH / (adjBase / Math.abs(ctgVal)));
+        }
+
+        const opp = Math.min(oppBase * Math.max(scaleW, 0.3), maxW);
+        const adj = Math.min(adjBase * Math.max(scaleH, 0.3), maxH);
+
+        // Ограничиваем угол для отрисовки, чтобы треугольник не вылезал
+        let aDraw = alpha;
+        if (aDraw > Math.PI - 0.05) aDraw = Math.PI - 0.05;
+        if (aDraw < 0.05) aDraw = 0.05;
+
+        // Вписываем треугольник в доступную область
+        const maxHypW = maxW / Math.max(Math.cos(aDraw), 0.001);
+        const maxHypH = maxH / Math.max(Math.sin(aDraw), 0.001);
+        const hyp = Math.min(maxHypW, maxHypH, Math.min(maxW, maxH) * 0.8);
+
+        const adj2 = hyp * Math.cos(aDraw);
+        const opp2 = hyp * Math.sin(aDraw);
+
         const A = { x: ox, y: oy };
-        // всегда в первой четверти
-        let aFor = Math.abs(alpha);
-        if (aFor > Math.PI / 2) aFor = Math.PI - aFor;
-        const cosV = Math.cos(aFor);
-        const sinV = Math.sin(aFor);
-        const B = { x: A.x + scale * cosV, y: A.y };
-        const C = { x: A.x + scale * cosV, y: A.y - scale * sinV };
+        const B = { x: ox + adj2, y: oy };
+        const C = { x: ox + adj2, y: oy - opp2 };
+
+        // Сетка (квадратная)
+        ctx.strokeStyle = light ? '#e8eef5' : '#1e2a36';
+        ctx.lineWidth = 1;
+        const cellSize = 20;
+        for (let px = ox; px <= w; px += cellSize) {
+            ctx.beginPath(); ctx.moveTo(px, oy); ctx.lineTo(px, 10); ctx.stroke();
+        }
+        for (let py = oy; py >= 10; py -= cellSize) {
+            ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(w, py); ctx.stroke();
+        }
+
         ctx.strokeStyle = light ? '#5b7c9c' : '#8899aa';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(C.x, C.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.stroke();
-        // дуга угла
-        const minSide = Math.min(Math.abs(C.x - A.x), Math.abs(A.y - C.y));
-        const rArc = Math.min(30, minSide - 4);
+
+        const minSide2 = Math.min(adj2, opp2);
+        let rArc = Math.min(30, minSide2 * 0.4);
+        if (rArc < 10) rArc = 10;
+        if (rArc > minSide2 - 4) rArc = Math.max(6, minSide2 - 4);
+
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(A.x, A.y, Math.max(6, rArc), 0, -aFor, true); ctx.stroke();
-        // подписи
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(A.x, A.y, rArc, 0, -aDraw, true); ctx.stroke();
+
         ctx.fillStyle = light ? '#1e3a5f' : '#cbdbe6';
-        ctx.font = '13px "Segoe UI", sans-serif';
-        ctx.fillText('прилежащий', (A.x + B.x)/2 - 30, A.y + 18);
-        ctx.fillText('противолежащий', C.x + 6, (A.y + C.y)/2);
+        ctx.font = '12px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('прилежащий', A.x + adj2/2, A.y + 18);
+        ctx.save();
+        ctx.translate(B.x + 12, (B.y + C.y)/2);
+        ctx.rotate(-Math.PI/2);
+        ctx.fillText('противолежащий', 0, 0);
+        ctx.restore();
+
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('α', A.x + Math.max(12, rArc + 4), A.y - 6);
-        // значение котангенса (с настоящим знаком)
-        const ctgVal = Math.cos(alpha) / Math.sin(alpha);
+        ctx.font = 'bold 14px "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('α', A.x + rArc + 6, A.y - 8);
+
         ctx.fillStyle = '#1abc9c';
         ctx.font = 'bold 15px "Segoe UI", sans-serif';
-        ctx.fillText('ctg α = ' + (isFinite(ctgVal) ? ctgVal.toFixed(2).replace('.', ',') : '∞'), w - 140, 30);
+        ctx.textAlign = 'right';
+        const ctgShow = isFinite(ctgVal) ? ctgVal.toFixed(2).replace('.', ',') : '∞';
+        ctx.fillText('ctg α = ' + ctgShow, w - 14, 28);
     }
 
-    function drawCotangentGraphPiece(canvas, alpha) {
+        function drawCotangentGraphPiece(canvas, alphaRad, alphaDeg) {
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
         const pad = 40;
-        const pw = w - 2*pad, ph = h - 2*pad;
-        const xMin = 0.01, xMax = Math.PI - 0.01;
-        const yMin = -4, yMax = 4;
+
         const light = document.documentElement.classList.contains('light-mode');
         const axisColor = light ? '#5b7c9c' : '#8899aa';
         const gridColor = light ? '#dce3ec' : '#2a3a4a';
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
-        function toX(x){ return pad + (x - xMin) / (xMax - xMin) * pw; }
-        function toY(y){ return h - pad - (y - yMin) / (yMax - yMin) * ph; }
+
+        // Клетка такая же, как у тангенса
+        const cellPx = 45;
+
+        // Сдвигаем начало координат (0,0) на 2 клетки вправо и на 2 вверх от низа
+        const originX = pad + 2 * cellPx;
+        const originY = h - pad - 2 * cellPx;
+
+        // 1 клетка = П/6 по X, 0.5 по Y
+        const stepMathX = Math.PI / 6;
+        const stepMathY = 0.5;
+
+        // Для котангенса берем диапазон от 0 до П + 2 клетки, чтобы показать один период
+        // Асимптоты: x=0 и x=П
+        const xMin = 0;
+        const xMax = Math.PI + 2 * stepMathX; // Плюс 2 клетки после П
+        const cellsRight = Math.round((xMax - xMin) / stepMathX);
+
+        const yMax = 8 * stepMathY;
+        const yMin = -2 * stepMathY;   // было -1, теперь точка ниже OX видна
+
+        function toX(x){ return originX + x / stepMathX * cellPx; }
+        function toY(y){ return originY - y / stepMathY * cellPx; }
+
+        // Полоса от 0 до π/2 (закраска)
+        ctx.fillStyle = 'rgba(34,197,94,0.15)';
+        ctx.fillRect(toX(0), toY(yMax), toX(Math.PI/2) - toX(0), toY(yMin) - toY(yMax));
+
+        // Сетка
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
-        for (let x = Math.PI/4; x < Math.PI; x += Math.PI/4) {
-            const sx = toX(x);
-            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h-pad); ctx.stroke();
+
+        // Рисуем сетку только до xMax
+        const rightLimitPx = toX(xMax);
+        for (let i = 0; i <= cellsRight; i++) {
+            const sx = originX + i * cellPx;
+            if (sx > rightLimitPx + 1) continue;
+            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
         }
-        for (let y = -4; y <= 4; y += 1) {
-            const sy = toY(y);
-            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w-pad, sy); ctx.stroke();
+
+        for (let i = -1; i <= 8; i++) {
+            const sy = originY - i * cellPx;
+            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(rightLimitPx, sy); ctx.stroke();
         }
+
+        // Оси
         ctx.strokeStyle = axisColor; ctx.lineWidth = 2;
-        const ox = toY(0), oy = toX(0);
-        ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w-pad, ox); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h-pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, originY); ctx.lineTo(rightLimitPx, originY); ctx.stroke(); // OX
+        ctx.beginPath(); ctx.moveTo(originX, pad); ctx.lineTo(originX, h - pad); ctx.stroke(); // OY
+
+        // Подписи осей
         ctx.fillStyle = light ? '#5a7a94' : '#8ba5b8';
         ctx.font = '12px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('0', toX(0.05), ox + 16);
-        ctx.fillText('π/2', toX(Math.PI/2), ox + 16);
-        ctx.fillText('π', toX(Math.PI - 0.05), ox + 16);
+        ctx.fillText('0', originX, originY + 18);
+
+        // Подписи по X
+        const xLabels = [
+            { val: Math.PI/6, text: 'π/6' },
+            { val: Math.PI/4, text: 'π/4' },
+            { val: Math.PI/3, text: 'π/3' },
+            { val: Math.PI/2, text: 'π/2' },
+            { val: 2*Math.PI/3, text: '2π/3' },
+            { val: Math.PI, text: 'π' }
+        ];
+        xLabels.forEach(l => {
+            if (l.val <= xMax) {
+                ctx.fillText(l.text, toX(l.val), originY + 20);
+            }
+        });
+
+        // Асимптоты x = 0 и x = П
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = light ? '#b91c1c' : '#f87171';
+        ctx.lineWidth = 1.5;
+        // Асимптота x = 0 (совпадает с осью OY)
+        ctx.beginPath();
+        ctx.moveTo(toX(0), pad);
+        ctx.lineTo(toX(0), h - pad);
+        ctx.stroke();
+        // Асимптота x = П
+        ctx.beginPath();
+        ctx.moveTo(toX(Math.PI), pad);
+        ctx.lineTo(toX(Math.PI), h - pad);
+        ctx.stroke();
+        ctx.restore();
+
+        // Подписи по Y
+        const yLabels = [
+            { val: Math.sqrt(3), text: '√3' },
+            { val: 1, text: '1' },
+            { val: Math.sqrt(3)/3, text: '√3/3' }
+        ];
+        ctx.textAlign = 'right';
+        yLabels.forEach(l => {
+            if (l.val <= yMax) {
+                ctx.fillText(l.text, originX - 8, toY(l.val) + 4);
+            }
+        });
+
+        // График y = ctg x (между 0 и П)
         ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5;
         ctx.beginPath();
         let first = true;
-        for (let x = xMin; x <= xMax; x += 0.005) {
+        for (let x = 0.01; x < Math.PI - 0.01; x += 0.005) {
             let y = 1 / Math.tan(x);
             if (!isFinite(y) || y < yMin || y > yMax) { first = true; continue; }
             const sx = toX(x), sy = toY(y);
             if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
         }
         ctx.stroke();
-        // точка с ограничением
-        let val = 1 / Math.tan(alpha);
+
+        // Точки для пи/6, пи/4, пи/3
+        const refPoints = [
+            { x: Math.PI/6, y: Math.sqrt(3) },
+            { x: Math.PI/4, y: 1 },
+            { x: Math.PI/3, y: Math.sqrt(3)/3 }
+        ];
+        refPoints.forEach(p => {
+            if (p.x > xMax || p.y > yMax) return;
+            const sx = toX(p.x), sy = toY(p.y);
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath(); ctx.arc(sx, sy, 4, 0, 2*Math.PI); ctx.fill();
+        });
+
+        // Текущая точка (ползунок)
+        let val = 1 / Math.tan(alphaRad);
         if (!isFinite(val)) val = 0;
-        if (val > 3.8) val = 3.8;
-        if (val < -3.8) val = -3.8;
-        const px = toX(alpha), py = toY(val);
+        if (val > yMax) val = yMax;
+        if (val < yMin) val = yMin;
+
+        const px = toX(alphaRad), py = toY(val);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.arc(px, py, 6, 0, 2*Math.PI); ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
         ctx.fillStyle = light ? '#1e3a5f' : '#cbdbe6';
         ctx.font = 'bold 12px "Segoe UI", sans-serif';
         ctx.textAlign = 'left';
-        const ctgShow = Math.cos(alpha) / Math.sin(alpha);
-        ctx.fillText('ctg α = ' + (isFinite(ctgShow) ? ctgShow.toFixed(2).replace('.', ',') : '∞'), px + 8, py - 8);
+        ctx.fillText('α = ' + alphaDeg + '°', px + 8, py - 8);
     }
 
     function animateCotangentAngle() {
@@ -1148,11 +1634,12 @@
         const slider = document.getElementById('cot_angle_slider');
         const t0 = performance.now();
         const duration = 5000;
-        const start = parseFloat(slider.value);
+        slider.value = 5;
+        const start = 5;
         function step(now) {
             const t = (now - t0) / duration;
-            if (t >= 1) { slider.value = 3.04; renderCotangentInteractive(); return; }
-            const a = start + (3.04 - start) * t;
+            if (t >= 1) { slider.value = 95; renderCotangentInteractive(); return; }
+            const a = start + (95 - start) * t;
             slider.value = a;
             renderCotangentInteractive();
             cotAnimId = requestAnimationFrame(step);
@@ -1164,14 +1651,260 @@
     }
     function resetCotangentAngle() {
         stopCotangentAngle();
-        document.getElementById('cot_angle_slider').value = 1.1;
+        document.getElementById('cot_angle_slider').value = 5;
         renderCotangentInteractive();
     }
     window.animateCotangentAngle = animateCotangentAngle;
     window.stopCotangentAngle = stopCotangentAngle;
     window.resetCotangentAngle = resetCotangentAngle;
 
-    // ===== Свойства кликом + скролл к графику =====
+    // ====== Мини-графики в примерах и задачах ======
+    function drawMini(id, opts) {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const pad = 32;
+        const pw = w - 2*pad, ph = h - 2*pad;
+        const light = document.documentElement.classList.contains('light-mode');
+        const axisColor = light ? '#5b7c9c' : '#8899aa';
+        const gridColor = light ? '#dce3ec' : '#2a3a4a';
+        const subText = light ? '#5a7a94' : '#8ba5b8';
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
+        ctx.fillRect(0, 0, w, h);
+
+        const xMin = opts.xMin, xMax = opts.xMax, yMin = opts.yMin, yMax = opts.yMax;
+        const rangeX = xMax - xMin;
+        const scaleX = pw / rangeX;
+        // Поддержка кастомного шага сетки из opts
+        const stepMathX = opts.stepX || (Math.PI / 6);
+        const stepMathY = opts.stepY || 0.5;
+        const scaleY = scaleX * (stepMathX / stepMathY);
+
+        const centerY = (yMin + yMax) / 2;
+        const newRangeY = ph / scaleY;
+        const newYMin = centerY - newRangeY / 2;
+        const newYMax = centerY + newRangeY / 2;
+
+        function toX(x){ return pad + (x - xMin) / rangeX * pw; }
+        function toY(y){ return h - pad - (y - newYMin) / newRangeY * ph; }
+
+        // Сетка
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+        for (let x = Math.ceil(xMin / stepMathX) * stepMathX; x <= xMax + 1e-6; x += stepMathX) {
+            const sx = toX(x);
+            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
+        }
+        for (let y = Math.ceil(newYMin / stepMathY) * stepMathY; y <= newYMax + 1e-6; y += stepMathY) {
+            const sy = toY(y);
+            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
+        }
+
+        // оси
+        ctx.strokeStyle = axisColor; ctx.lineWidth = 1.5;
+        const ox = toY(0), oy = toX(0);
+        ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w-pad, ox); ctx.stroke();
+        if (oy >= pad && oy <= w-pad) {
+            ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h-pad); ctx.stroke();
+        }
+
+        // асимптоты
+        if (opts.asymptotes) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = light ? '#b91c1c' : '#f87171';
+            ctx.lineWidth = 1.2;
+            opts.asymptotes.forEach(xa => {
+                if (xa < xMin || xa > xMax) return;
+                const sx = toX(xa);
+                ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h-pad); ctx.stroke();
+            });
+            ctx.restore();
+        }
+        // горизонтальные линии
+        if (opts.hlines) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = light ? '#b45309' : '#fbbf24';
+            ctx.lineWidth = 1.2;
+            opts.hlines.forEach(y => {
+                if (y < newYMin || y > newYMax) return;
+                const sy = toY(y);
+                ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w-pad, sy); ctx.stroke();
+            });
+            ctx.restore();
+        }
+        // закрашенные интервалы
+        if (opts.bands) {
+            opts.bands.forEach(b => {
+                const x1 = Math.max(b.x1, xMin), x2 = Math.min(b.x2, xMax);
+                if (x2 <= x1) return;
+                ctx.fillStyle = b.color || 'rgba(34,197,94,0.20)';
+                ctx.fillRect(toX(x1), toY(b.y2), toX(x2)-toX(x1), toY(b.y1)-toY(b.y2));
+            });
+        }
+        // функция
+        if (opts.fn) {
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            let first = true;
+            const steps = 600;
+            const dx = (xMax - xMin) / steps;
+            for (let x = xMin; x <= xMax; x += dx) {
+                if (opts.domain && !opts.domain(x)) { first = true; continue; }
+                let y; try { y = opts.fn(x); } catch(e) { first = true; continue; }
+                if (!isFinite(y) || y < newYMin - 0.3 || y > newYMax + 0.3) { first = true; continue; }
+                const sx = toX(x), sy = toY(y);
+                if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+        }
+        // точки
+        if (opts.points) {
+            opts.points.forEach(pt => {
+                if (pt.x < xMin || pt.x > xMax) return;
+                ctx.fillStyle = pt.color || '#ef4444';
+                ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.y), 5, 0, 2*Math.PI); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+            });
+        }
+        // подпись
+        ctx.fillStyle = subText;
+        ctx.font = '11px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        if (opts.xLabels) {
+            opts.xLabels.forEach(l => {
+                ctx.fillText(l.text, toX(l.x), ox + 14);
+            });
+        }
+    }
+
+    function drawAllMiniGraphs() {
+        // Пример 1: tg(pi/3) = sqrt(3)
+        drawMini('mini_tan_ex1', {
+            xMin: -Math.PI/2 + 0.01, xMax: Math.PI/2 - 0.01, yMin: -3, yMax: 3,
+            fn: x => Math.tan(x), domain: x => Math.abs(Math.cos(x)) > 1e-6,
+            asymptotes: [-Math.PI/2, Math.PI/2],
+            points: [{ x: Math.PI/3, y: Math.sqrt(3), color: '#22c55e' }],
+            xLabels: [{ x: -Math.PI/2 + 0.1, text: '−π/2' }, { x: 0, text: '0' }, { x: Math.PI/3, text: 'π/3' }, { x: Math.PI/2 - 0.1, text: 'π/2' }]
+        });
+        // Пример 2: tg x = 1
+        drawMini('mini_tan_ex2', {
+            xMin: -Math.PI, xMax: Math.PI, yMin: -3, yMax: 3,
+            fn: x => Math.tan(x), domain: x => Math.abs(Math.cos(x)) > 1e-6,
+            asymptotes: [-Math.PI/2, Math.PI/2],
+            hlines: [1],
+            points: [
+                { x: Math.PI/4, y: 1, color: '#22c55e' },
+                { x: Math.PI/4 - Math.PI, y: 1, color: '#22c55e' }
+            ],
+            xLabels: [{ x: -Math.PI, text: '−π' }, { x: 0, text: '0' }, { x: Math.PI, text: 'π' }]
+        });
+        // Пример 3: нечётность
+        drawMini('mini_tan_ex3', {
+            xMin: -Math.PI/2 + 0.01, xMax: Math.PI/2 - 0.01, yMin: -3, yMax: 3,
+            fn: x => Math.tan(x), domain: x => Math.abs(Math.cos(x)) > 1e-6,
+            asymptotes: [-Math.PI/2, Math.PI/2],
+            points: [
+                { x: Math.PI/6, y: Math.sqrt(3)/3, color: '#22c55e' },
+                { x: -Math.PI/6, y: -Math.sqrt(3)/3, color: '#22c55e' }
+            ],
+            xLabels: [{ x: -Math.PI/2 + 0.1, text: '−π/2' }, { x: 0, text: '0' }, { x: Math.PI/2 - 0.1, text: 'π/2' }]
+        });
+        // Задача 1: tg(2x) — асимптоты π/4 + πn/2
+        drawMini('mini_tan_task1', {
+            xMin: -Math.PI, xMax: Math.PI, yMin: -3, yMax: 3,
+            fn: x => Math.tan(2*x), domain: x => Math.abs(Math.cos(2*x)) > 1e-6,
+            asymptotes: [-3*Math.PI/4, -Math.PI/4, Math.PI/4, 3*Math.PI/4],
+            xLabels: [{ x: -Math.PI, text: '−π' }, { x: 0, text: '0' }, { x: Math.PI, text: 'π' }]
+        });
+        // Задача 2: период tg(3x) = π/3
+        drawMini('mini_tan_task2', {
+            xMin: -Math.PI/2, xMax: Math.PI/2, yMin: -3, yMax: 3,
+            fn: x => Math.tan(3*x), domain: x => Math.abs(Math.cos(3*x)) > 1e-6,
+            asymptotes: [-Math.PI/2, -Math.PI/6, Math.PI/6, Math.PI/2],
+            bands: [{ x1: -Math.PI/6, x2: Math.PI/6, y1: -3, y2: 3, color: 'rgba(34,197,94,0.12)' }],
+            xLabels: [{ x: -Math.PI/6, text: '−π/6' }, { x: 0, text: '0' }, { x: Math.PI/6, text: 'π/6' }]
+        });
+               // Задача 3: tg x > 1 — с явными асимптотами, y=1 и интервалом решения
+        drawMini('mini_tan_task3', {
+            xMin: -Math.PI/2, xMax: Math.PI/2, yMin: -3, yMax: 4,
+            fn: x => Math.tan(x), domain: x => Math.abs(Math.cos(x)) > 1e-6,
+            asymptotes: [-Math.PI/2, Math.PI/2],
+            hlines: [1],
+            bands: [{ x1: Math.PI/4, x2: Math.PI/2 - 0.01, y1: 1, y2: 4, color: 'rgba(34,197,94,0.35)' }],
+            points: [
+                { x: Math.PI/4, y: 1, color: '#22c55e' }
+            ],
+            xLabels: [
+                { x: -Math.PI/2 + 0.1, text: '−π/2' },
+                { x: 0, text: '0' },
+                { x: Math.PI/4, text: 'π/4' },
+                { x: Math.PI/2 - 0.1, text: 'π/2' }
+            ],
+            // Мелкая сетка
+            stepX: Math.PI / 12,
+            stepY: 0.5
+        });
+
+        // ====== cot ======
+        // Пример 1: ctg(pi/3) = sqrt(3)/3
+        drawMini('mini_cot_ex1', {
+            xMin: 0.01, xMax: Math.PI - 0.01, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(x), domain: x => Math.abs(Math.sin(x)) > 1e-6,
+            asymptotes: [0, Math.PI],
+            points: [{ x: Math.PI/3, y: Math.sqrt(3)/3, color: '#22c55e' }],
+            xLabels: [{ x: 0.1, text: '0' }, { x: Math.PI/3, text: 'π/3' }, { x: Math.PI/2, text: 'π/2' }, { x: Math.PI - 0.1, text: 'π' }]
+        });
+        // Пример 2: ctg x = 1
+        drawMini('mini_cot_ex2', {
+            xMin: -Math.PI, xMax: Math.PI, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(x), domain: x => Math.abs(Math.sin(x)) > 1e-6,
+            asymptotes: [-Math.PI, 0, Math.PI],
+            hlines: [1],
+            points: [
+                { x: Math.PI/4, y: 1, color: '#22c55e' },
+                { x: Math.PI/4 - Math.PI, y: 1, color: '#22c55e' }
+            ],
+            xLabels: [{ x: -Math.PI, text: '−π' }, { x: 0, text: '0' }, { x: Math.PI, text: 'π' }]
+        });
+        // Пример 3: тождество ctg x = tg(pi/2 - x)
+        drawMini('mini_cot_ex3', {
+            xMin: 0.01, xMax: Math.PI - 0.01, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(x), domain: x => Math.abs(Math.sin(x)) > 1e-6,
+            asymptotes: [0, Math.PI],
+            points: [{ x: Math.PI/4, y: 1, color: '#22c55e' }],
+            xLabels: [{ x: 0.1, text: '0' }, { x: Math.PI/2, text: 'π/2' }, { x: Math.PI - 0.1, text: 'π' }]
+        });
+        // Задача 1: ctg(3x) — асимптоты πn/3
+        drawMini('mini_cot_task1', {
+            xMin: -Math.PI, xMax: Math.PI, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(3*x), domain: x => Math.abs(Math.sin(3*x)) > 1e-6,
+            asymptotes: [-Math.PI, -2*Math.PI/3, -Math.PI/3, 0, Math.PI/3, 2*Math.PI/3, Math.PI],
+            xLabels: [{ x: -Math.PI, text: '−π' }, { x: 0, text: '0' }, { x: Math.PI, text: 'π' }]
+        });
+        // Задача 2: период ctg(x/2) = 2π
+        drawMini('mini_cot_task2', {
+            xMin: -2*Math.PI, xMax: 2*Math.PI, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(x/2), domain: x => Math.abs(Math.sin(x/2)) > 1e-6,
+            asymptotes: [-2*Math.PI, 0, 2*Math.PI],
+            bands: [{ x1: 0, x2: 2*Math.PI, y1: -3, y2: 3, color: 'rgba(34,197,94,0.10)' }],
+            xLabels: [{ x: -2*Math.PI, text: '−2π' }, { x: 0, text: '0' }, { x: 2*Math.PI, text: '2π' }]
+        });
+        // Задача 3: ctg x < 0
+        drawMini('mini_cot_task3', {
+            xMin: 0.01, xMax: Math.PI - 0.01, yMin: -3, yMax: 3,
+            fn: x => 1/Math.tan(x), domain: x => Math.abs(Math.sin(x)) > 1e-6,
+            asymptotes: [0, Math.PI],
+            bands: [{ x1: Math.PI/2, x2: Math.PI - 0.02, y1: -3, y2: 0, color: 'rgba(239,68,68,0.30)' }],
+            xLabels: [{ x: 0.1, text: '0' }, { x: Math.PI/2, text: 'π/2' }, { x: Math.PI - 0.1, text: 'π' }]
+        });
+    }
+    window.drawAllMiniGraphs = drawAllMiniGraphs;
+
+    // ====== Свойства кликом + скролл к графику ======
     document.querySelectorAll('.property-link[data-prop]').forEach(el => {
         el.addEventListener('click', function(e) {
             e.preventDefault();
@@ -1207,8 +1940,6 @@
                 showCotPropertyInfo(activePropCot);
             }
             redrawAllTangents();
-
-            // скролл к нужному графику
             const targetCanvasId = tab === 'tan' ? 'tan_main_canvas' : 'cot_main_canvas';
             const target = document.getElementById(targetCanvasId);
             if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1220,7 +1951,7 @@
         if (!info) return;
         if (!prop) { info.classList.remove('show'); info.innerHTML = ''; return; }
         const texts = {
-            domain: 'Красные пунктирные линии — асимптоты $x = \\dfrac{\\pi}{2}+\\pi n$. В этих точках $\\cos x = 0$, а тангенс не существует.',
+            domain: 'Зелёные отрезки на оси OX — где тангенс определён. Красные крестики — точки $x = \\dfrac{\\pi}{2}+\\pi n$, где $\\cos x = 0$ и функция не существует. Там же проходят вертикальные асимптоты.',
             range: 'Светло-зелёная полоса по всей высоте графика — тангенс принимает любое значение от $-\\infty$ до $+\\infty$.',
             odd: 'Зелёные точки симметричны относительно начала координат: $\\tg(-x) = -\\tg x$.',
             period: 'Зелёная полоса от $-\\pi/2$ до $\\pi/2$ — один период. Дальше график повторяется.',
@@ -1238,7 +1969,7 @@
         if (!info) return;
         if (!prop) { info.classList.remove('show'); info.innerHTML = ''; return; }
         const texts = {
-            domain: 'Красные пунктирные линии — асимптоты $x = \\pi n$. В этих точках $\\sin x = 0$, а котангенс не существует.',
+            domain: 'Зелёные отрезки на оси OX — где котангенс определён. Красные крестики — точки $x = \\pi n$, где $\\sin x = 0$ и функция не существует. Там же проходят вертикальные асимптоты.',
             range: 'Светло-зелёная полоса по всей высоте — котангенс принимает любое значение.',
             odd: 'Зелёные точки симметричны относительно начала координат: $\\ctg(-x) = -\\ctg x$.',
             period: 'Зелёная полоса от $0$ до $\\pi$ — один период. Дальше график повторяется.',
@@ -1251,7 +1982,7 @@
         info.classList.add('show');
     }
 
-    // ===== Реакция на смену темы =====
+    // ====== Реакция на смену темы ======
     (function watchTheme() {
         const root = document.documentElement;
         const obs = new MutationObserver(function (mutations) {
@@ -1260,6 +1991,7 @@
                     redrawAllTangents();
                     renderTangentInteractive();
                     renderCotangentInteractive();
+                    drawAllMiniGraphs();
                 }
             });
         });
@@ -1270,15 +2002,18 @@
         redrawAllTangents();
         renderTangentInteractive();
         renderCotangentInteractive();
+        drawAllMiniGraphs();
         window.addEventListener('load', () => {
             redrawAllTangents();
             renderTangentInteractive();
             renderCotangentInteractive();
+            drawAllMiniGraphs();
         });
         setTimeout(() => {
             redrawAllTangents();
             renderTangentInteractive();
             renderCotangentInteractive();
+            drawAllMiniGraphs();
         }, 500);
     }
     init();
