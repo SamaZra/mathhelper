@@ -789,7 +789,7 @@
 
         // ====== КВАДРАТНАЯ СЕТКА ======
         const cellPx = 22;
-        const stepMathX = Math.PI / 8;
+        const stepMathX = Math.PI / 6; // Теперь сетка по π/6 (3 клетки = π/2)
         const stepMathY = 0.5;
 
         const rangeX = xMax - xMin;
@@ -952,7 +952,7 @@
         ctx.font = '12px "Segoe UI", sans-serif';
         ctx.fillStyle = subText;
         ctx.textAlign = 'center';
-        const labelStep = Math.PI / 2;
+        const labelStep = Math.PI / 2; // Оставляем π/2, так как теперь π/2 — это ровно 3 клетки по π/6
         for (let x = Math.ceil(xMin / labelStep) * labelStep; x <= xMax + 1e-6; x += labelStep) {
             if (Math.abs(x) < 1e-6) continue;
             ctx.fillText(fracPiTan(x), toX(x), ox + 18);
@@ -1549,116 +1549,143 @@
         s.addEventListener('input', renderCotCircleInteractive);
     })();
 
-    // ====== Мини-графики в примерах и задачах ======
+       // ====== Мини-графики в примерах и задачах ======
     function drawMini(id, opts) {
         const canvas = document.getElementById(id);
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
         const pad = 32;
-        const pw = w - 2*pad, ph = h - 2*pad;
+        const pw = w - 2 * pad, ph = h - 2 * pad;
+
         const light = document.documentElement.classList.contains('light-mode');
         const axisColor = light ? '#5b7c9c' : '#8899aa';
         const gridColor = light ? '#dce3ec' : '#2a3a4a';
         const subText = light ? '#5a7a94' : '#8ba5b8';
+
         ctx.clearRect(0, 0, w, h);
         ctx.fillStyle = light ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
 
-        const xMin = opts.xMin, xMax = opts.xMax, yMin = opts.yMin, yMax = opts.yMax;
+        // 1. Рассчитываем умные границы, чтобы точки не липли к краям
+        let xMin = opts.xMin, xMax = opts.xMax, yMin = opts.yMin, yMax = opts.yMax;
+        const marginX = (xMax - xMin) * 0.1;
+        const marginY = (yMax - yMin) * 0.1;
+        xMin -= marginX; xMax += marginX;
+        yMin -= marginY; yMax += marginY;
+
         const rangeX = xMax - xMin;
+        const rangeY = yMax - yMin;
         const scaleX = pw / rangeX;
-        const stepMathX = opts.stepX || (Math.PI / 8);
-        const stepMathY = opts.stepY || 0.5;
-        const scaleY = scaleX * (stepMathX / stepMathY);
+        const scaleY = ph / rangeY;
 
-        const centerY = (yMin + yMax) / 2;
-        const newRangeY = ph / scaleY;
-        const newYMin = centerY - newRangeY / 2;
-        const newYMax = centerY + newRangeY / 2;
+        function toX(x){ return pad + (x - xMin) * scaleX; }
+        function toY(y){ return h - pad - (y - yMin) * scaleY; }
 
-        function toX(x){ return pad + (x - xMin) / rangeX * pw; }
-        function toY(y){ return h - pad - (y - newYMin) / newRangeY * ph; }
-
+        // 2. Рисуем мелкую сетку (шаг 20 пикселей) и оси
         ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
-        for (let x = Math.ceil(xMin / stepMathX) * stepMathX; x <= xMax + 1e-6; x += stepMathX) {
-            const sx = toX(x);
-            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
+        const stepPx = 20;
+
+        // Вертикальная сетка
+        const startX = Math.ceil(xMin / (stepPx / scaleX)) * (stepPx / scaleX);
+        for (let x = startX; x <= xMax; x += (stepPx / scaleX)) {
+            ctx.beginPath(); ctx.moveTo(toX(x), pad); ctx.lineTo(toX(x), h - pad); ctx.stroke();
         }
-        for (let y = Math.ceil(newYMin / stepMathY) * stepMathY; y <= newYMax + 1e-6; y += stepMathY) {
-            const sy = toY(y);
-            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
+        // Горизонтальная сетка
+        const startY = Math.ceil(yMin / (stepPx / scaleY)) * (stepPx / scaleY);
+        for (let y = startY; y <= yMax; y += (stepPx / scaleY)) {
+            ctx.beginPath(); ctx.moveTo(pad, toY(y)); ctx.lineTo(w - pad, toY(y)); ctx.stroke();
         }
 
+        // Оси
         ctx.strokeStyle = axisColor; ctx.lineWidth = 1.5;
         const ox = toY(0), oy = toX(0);
-        ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w-pad, ox); ctx.stroke();
-        if (oy >= pad && oy <= w-pad) {
-            ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h-pad); ctx.stroke();
+        if (ox >= pad && ox <= h - pad) {
+            ctx.beginPath(); ctx.moveTo(pad, ox); ctx.lineTo(w - pad, ox); ctx.stroke();
+            // Стрелочка X
+            ctx.beginPath(); ctx.moveTo(w - pad, ox); ctx.lineTo(w - pad - 5, ox - 3); ctx.lineTo(w - pad - 5, ox + 3); ctx.fillStyle = axisColor; ctx.fill();
+        }
+        if (oy >= pad && oy <= w - pad) {
+            ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy, h - pad); ctx.stroke();
+            // Стрелочка Y
+            ctx.beginPath(); ctx.moveTo(oy, pad); ctx.lineTo(oy - 3, pad + 5); ctx.lineTo(oy + 3, pad + 5); ctx.fillStyle = axisColor; ctx.fill();
         }
 
+        // 3. Асимптоты и горизонтальные линии (пунктиром)
         if (opts.asymptotes) {
-            ctx.save();
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = light ? '#b91c1c' : '#f87171';
-            ctx.lineWidth = 1.2;
+            ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = light ? '#b91c1c' : '#f87171'; ctx.lineWidth = 1.2;
             opts.asymptotes.forEach(xa => {
                 if (xa < xMin || xa > xMax) return;
-                const sx = toX(xa);
-                ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h-pad); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(toX(xa), pad); ctx.lineTo(toX(xa), h - pad); ctx.stroke();
             });
             ctx.restore();
         }
         if (opts.hlines) {
-            ctx.save();
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = light ? '#b45309' : '#fbbf24';
-            ctx.lineWidth = 1.2;
+            ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = light ? '#b45309' : '#fbbf24'; ctx.lineWidth = 1.2;
             opts.hlines.forEach(y => {
-                if (y < newYMin || y > newYMax) return;
-                const sy = toY(y);
-                ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w-pad, sy); ctx.stroke();
+                if (y < yMin || y > yMax) return;
+                ctx.beginPath(); ctx.moveTo(pad, toY(y)); ctx.lineTo(w - pad, toY(y)); ctx.stroke();
             });
             ctx.restore();
         }
+
+        // 4. Закрашенные интервалы (для задач с неравенствами)
         if (opts.bands) {
             opts.bands.forEach(b => {
                 const x1 = Math.max(b.x1, xMin), x2 = Math.min(b.x2, xMax);
                 if (x2 <= x1) return;
                 ctx.fillStyle = b.color || 'rgba(34,197,94,0.20)';
-                ctx.fillRect(toX(x1), toY(b.y2), toX(x2)-toX(x1), toY(b.y1)-toY(b.y2));
+                ctx.fillRect(toX(x1), toY(b.y2), toX(x2) - toX(x1), toY(b.y1) - toY(b.y2));
             });
         }
+
+        // 5. Отрисовка самого графика
         if (opts.fn) {
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5;
             ctx.beginPath();
             let first = true;
-            const steps = 600;
+            const steps = 800; // Увеличили для плавности
             const dx = (xMax - xMin) / steps;
             for (let x = xMin; x <= xMax; x += dx) {
                 if (opts.domain && !opts.domain(x)) { first = true; continue; }
                 let y; try { y = opts.fn(x); } catch(e) { first = true; continue; }
-                if (!isFinite(y) || y < newYMin - 0.3 || y > newYMax + 0.3) { first = true; continue; }
+                if (!isFinite(y) || y < yMin - 0.3 || y > yMax + 0.3) { first = true; continue; }
                 const sx = toX(x), sy = toY(y);
                 if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
             }
             ctx.stroke();
         }
+
+        // 6. Ключевые точки (выделяем цветом и подписываем)
         if (opts.points) {
             opts.points.forEach(pt => {
                 if (pt.x < xMin || pt.x > xMax) return;
+                const px = toX(pt.x), py = toY(pt.y);
                 ctx.fillStyle = pt.color || '#ef4444';
-                ctx.beginPath(); ctx.arc(toX(pt.x), toY(pt.y), 5, 0, 2*Math.PI); ctx.fill();
-                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+                ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 2 * Math.PI); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
             });
         }
-        ctx.fillStyle = subText;
-        ctx.font = '11px "Segoe UI", sans-serif';
+
+        // 7. Подписи осей (пишем только то, что влезает и нужно)
+        ctx.fillStyle = subText; ctx.font = '11px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
+
         if (opts.xLabels) {
             opts.xLabels.forEach(l => {
+                // Если подпись вылезает за края — не рисуем
+                if (l.x < xMin || l.x > xMax) return;
                 ctx.fillText(l.text, toX(l.x), ox + 14);
+            });
+        }
+
+        // Если есть горизонтальные линии, подпишем их значения справа
+        if (opts.hlines) {
+            ctx.textAlign = 'left';
+            opts.hlines.forEach(y => {
+                if (y < yMin || y > yMax) return;
+                const textY = String(y).replace('.', ',');
+                ctx.fillText(textY, w - pad + 5, toY(y) + 4);
             });
         }
     }
