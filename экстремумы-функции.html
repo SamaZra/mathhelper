@@ -83,6 +83,92 @@
     .graph-scroll-x.dragging { cursor: grabbing; }
     .graph-scroll-x canvas { display: block; height: auto; }
 
+/* ===== Прокрутка графика критических точек ===== */
+.graph-scroll-x {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    cursor: grab;
+    border-radius: 12px;
+    background: var(--graph-bg);
+}
+.graph-scroll-x::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.graph-scroll-x.dragging { cursor: grabbing; }
+.graph-scroll-x canvas {
+    display: block;
+    height: auto;
+    border-radius: 12px;
+    background: var(--graph-bg);
+}
+/* На телефоне график шире экрана — можно свайпать */
+@media (max-width: 750px) {
+    .graph-scroll-x canvas#graphCritical {
+        min-width: 900px;
+    }
+}
+
+/* ===== Кнопка фуллскрина ===== */
+.btn-fullscreen {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    background: var(--info-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-fullscreen:hover { background: var(--border); }
+
+/* ===== Модальное окно фуллскрина ===== */
+.fullscreen-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.9); z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.3s;
+}
+.fullscreen-overlay.show { display: flex; opacity: 1; }
+.fullscreen-content {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--graph-bg);
+}
+.fullscreen-content canvas {
+    width: 100%; height: 100%;
+    max-width: 100vw; max-height: 100vh;
+    display: block;
+}
+.btn-close-fullscreen {
+    position: fixed; top: 16px; right: 16px;
+    background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.35);
+    color: white; font-size: 22px; width: 48px; height: 48px; border-radius: 50%;
+    cursor: pointer; z-index: 10001;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    transition: background 0.2s, transform 0.15s;
+}
+.btn-close-fullscreen:hover { background: rgba(239,68,68,0.85); transform: scale(1.06); }
+.btn-close-fullscreen:active { transform: scale(0.94); }
+
+/* Принудительный ландшафт для iOS */
+.force-landscape {
+    width: 100vh; height: 100vw;
+    transform: rotate(90deg);
+    transform-origin: center center;
+    position: absolute;
+    top: 50%; left: 50%;
+    margin-top: -50vw; margin-left: -50vh;
+}
     @media (max-width: 700px) {
         .container { padding: 12px; padding-top: 44px; }
         h1 { font-size: 1.25rem; }
@@ -347,11 +433,12 @@ body.is-index .bottom-nav.nav-hidden {
       <!-- ===== НОВЫЙ ГРАФИК: критические точки vs экстремумы ===== -->
       <div class="graph-container">
         <div class="graph-scroll-x" id="graphCriticalScroll">
-          <canvas id="graphCritical" width="1700" Height="620"></canvas>
+          <canvas id="graphCritical" width="1700" height="620"></canvas>
         </div>
         <div class="graph-label">
           функция с несколькими критическими точками: <strong style="color:#34d399;">зелёные</strong> — максимумы, <strong style="color:#f87171;">красные</strong> — минимумы, <strong style="color:#94a3b8;">серые</strong> — критические точки без экстремума (изломы). <em>свайп / перетаскивание — прокрутка влево-вправо.</em>
         </div>
+        <button class="btn-fullscreen" type="button" onclick="openCriticalFullscreen()">⛶ Развернуть на весь экран</button>
       </div>
 
       <div class="important">
@@ -711,6 +798,15 @@ body.is-index .bottom-nav.nav-hidden {
     const canvas = document.getElementById('graphCritical');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+
+    // Адаптивная ширина: на телефоне — шире экрана, чтобы был свайп
+    const isMobile = window.innerWidth < 750;
+    const targetW = isMobile ? Math.max(900, window.innerWidth * 1.6) : 1700;
+    const targetH = Math.round(targetW * 620 / 1700);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
     const w = canvas.width, h = canvas.height;
     const COL = getColors();
 
@@ -1316,6 +1412,251 @@ body.is-index .bottom-nav.nav-hidden {
       wrap.addEventListener('pointercancel', endDrag);
       wrap.addEventListener('pointerleave', endDrag);
   })();
+  // ============================================================
+// ФУЛЛСКРИН ДЛЯ ГРАФИКА КРИТИЧЕСКИХ ТОЧЕК
+// ============================================================
+function drawCriticalGraphOn(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const COL = getColors();
+
+    const CELL = 48;
+    const pad = 30;
+    const cols = Math.floor((w - 2 * pad) / CELL);
+    const rows = Math.floor((h - 2 * pad) / CELL);
+    const originCol = Math.floor(cols / 2);
+    const originRow = Math.floor(rows * 0.68);
+    const ox = pad + originCol * CELL;
+    const oy = pad + originRow * CELL;
+    const xMin = -originCol, xMax = cols - originCol;
+    const yMin = -(rows - originRow), yMax = originRow;
+    function toX(x) { return ox + x * CELL; }
+    function toY(y) { return oy - y * CELL; }
+
+    ctx.fillStyle = COL.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Сетка
+    ctx.strokeStyle = COL.grid;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= cols; i++) {
+        const x = pad + i * CELL;
+        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, pad + rows * CELL); ctx.stroke();
+    }
+    for (let j = 0; j <= rows; j++) {
+        const y = pad + j * CELL;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + cols * CELL, y); ctx.stroke();
+    }
+
+    // Оси
+    ctx.strokeStyle = COL.axis;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad, oy); ctx.lineTo(pad + cols * CELL, oy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, pad); ctx.lineTo(ox, pad + rows * CELL); ctx.stroke();
+    ctx.fillStyle = COL.axis;
+    ctx.beginPath();
+    ctx.moveTo(pad + cols * CELL, oy);
+    ctx.lineTo(pad + cols * CELL - 9, oy - 5);
+    ctx.lineTo(pad + cols * CELL - 9, oy + 5);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ox, pad);
+    ctx.lineTo(ox - 5, pad + 9);
+    ctx.lineTo(ox + 5, pad + 9);
+    ctx.fill();
+
+    ctx.font = '14px "Segoe UI", "JetBrains Mono", monospace';
+    ctx.fillStyle = COL.text;
+    ctx.fillText('x', pad + cols * CELL - 14, oy - 10);
+    ctx.fillText('y', ox + 10, pad + 14);
+    ctx.fillText('0', ox - 14, oy + 16);
+    ctx.fillText('1', ox + CELL - 4, oy + 16);
+    ctx.fillText('1', ox - 14, oy - CELL + 5);
+
+    ctx.font = 'italic bold 16px "Times New Roman", serif';
+    ctx.fillStyle = COL.curve;
+    ctx.fillText('y = f(x)', toX(-6), toY(4.6));
+
+    const nodes = [
+        { x: -8.0, y: 3.2 }, { x: -7.5, y: 2.4 }, { x: -7.0, y: 1.2 }, { x: -6.6, y: 0.0 },
+        { x: -6.0, y: -2.2, type: 'min' },
+        { x: -5.4, y: -1.1 }, { x: -4.7, y: 0.4 }, { x: -4.1, y: 1.8 },
+        { x: -3.5, y: 3.0, type: 'max' },
+        { x: -3.0, y: 2.2 }, { x: -2.6, y: 1.0 },
+        { x: -2.2, y: 0.2, type: 'min' },
+        { x: -1.8, y: 1.6 }, { x: -1.4, y: 2.7 },
+        { x: -0.8, y: 3.3, type: 'crit' }, { x: -0.2, y: 3.3 }, { x: 0.4, y: 3.3 }, { x: 1.0, y: 3.3 },
+        { x: 1.6, y: 3.3, type: 'crit' },
+        { x: 2.0, y: 2.6 }, { x: 2.3, y: 1.4 }, { x: 2.5, y: 0.2 },
+        { x: 2.9, y: -1.0, type: 'min' },
+        { x: 3.3, y: 0.2 }, { x: 3.7, y: 1.4 }, { x: 4.0, y: 2.4 },
+        { x: 4.5, y: 3.0, type: 'max' },
+        { x: 5.0, y: 2.2 }, { x: 5.4, y: 1.2 }, { x: 5.8, y: 0.2 },
+        { x: 6.3, y: -0.9, type: 'min' },
+        { x: 6.8, y: 0.2 }, { x: 7.3, y: 1.4 }, { x: 7.8, y: 2.4 }
+    ];
+
+    ctx.strokeStyle = COL.curve;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(toX(nodes[0].x), toY(nodes[0].y));
+    for (let i = 1; i < nodes.length; i++) {
+        const prev = nodes[i - 1], cur = nodes[i];
+        const mx = (prev.x + cur.x) / 2, my = (prev.y + cur.y) / 2;
+        ctx.quadraticCurveTo(toX(prev.x), toY(prev.y), toX(mx), toY(my));
+        ctx.lineTo(toX(cur.x), toY(cur.y));
+    }
+    ctx.stroke();
+
+    const specialNodes = nodes
+        .map((n, idx) => ({ ...n, idx }))
+        .filter(n => n.type === 'max' || n.type === 'min' || n.type === 'crit')
+        .sort((a, b) => a.x - b.x);
+    const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'];
+    const nodeLetter = {};
+    specialNodes.forEach((n, i) => { nodeLetter[n.idx] = letters[i] || '?'; });
+
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    specialNodes.forEach((n) => {
+        const sx = toX(n.x);
+        let color = COL.crit;
+        if (n.type === 'max') color = COL.max;
+        else if (n.type === 'min') color = COL.min;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(sx, toY(n.y));
+        ctx.lineTo(sx, oy);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    });
+    ctx.setLineDash([]);
+
+    nodes.forEach((n) => {
+        let color = null;
+        if (n.type === 'max') color = COL.max;
+        else if (n.type === 'min') color = COL.min;
+        else if (n.type === 'crit') color = COL.crit;
+        if (!color) return;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(toX(n.x), toY(n.y), 7, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = COL.bg;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = 'bold 12px "Segoe UI", "JetBrains Mono", monospace';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        if (n.type === 'max') {
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('max', toX(n.x), toY(n.y) - 12);
+        } else if (n.type === 'min') {
+            ctx.textBaseline = 'top';
+            ctx.fillText('min', toX(n.x), toY(n.y) + 12);
+        } else if (n.type === 'crit') {
+            ctx.textBaseline = 'top';
+            ctx.fillText('крит.', toX(n.x), toY(n.y) + 12);
+        }
+    });
+
+    ctx.font = 'bold 15px "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    specialNodes.forEach((n) => {
+        const sx = toX(n.x);
+        const letter = nodeLetter[n.idx];
+        let color = COL.crit;
+        if (n.type === 'max') color = COL.max;
+        else if (n.type === 'min') color = COL.min;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(sx, oy, 4.5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = COL.bg;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = COL.text;
+        ctx.fillText(letter, sx, oy + 10);
+    });
+
+    // Легенда
+    ctx.font = '12px "Segoe UI", "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const legendX = w - 190;
+    let legendY = pad + 20;
+    const legendItems = [
+        { color: COL.max, text: 'максимум' },
+        { color: COL.min, text: 'минимум' },
+        { color: COL.crit, text: 'крит. точка (не экстремум)' }
+    ];
+    legendItems.forEach(item => {
+        ctx.fillStyle = item.color;
+        ctx.beginPath();
+        ctx.arc(legendX, legendY, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = COL.text;
+        ctx.fillText(item.text, legendX + 14, legendY);
+        legendY += 22;
+    });
+}
+
+function openCriticalFullscreen() {
+    const overlay = document.getElementById('criticalFullscreen');
+    const canvas = document.getElementById('graphCriticalFull');
+    if (!overlay || !canvas) return;
+
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    // Размеры: на телефоне — горизонтально (ширина/высота меняются)
+    if (isMobile) {
+        const w = window.innerHeight;
+        const h = window.innerWidth;
+        canvas.width = Math.max(w, 1200);
+        canvas.height = Math.max(h, 600);
+        canvas.style.width = '100vh';
+        canvas.style.height = '100vw';
+        canvas.style.transform = 'rotate(90deg)';
+        canvas.style.transformOrigin = 'center center';
+        canvas.style.position = 'absolute';
+        canvas.style.top = '50%';
+        canvas.style.left = '50%';
+        canvas.style.marginTop = '-50vw';
+        canvas.style.marginLeft = '-50vh';
+    } else {
+        canvas.width = Math.max(window.innerWidth, 1200);
+        canvas.height = Math.max(window.innerHeight, 600);
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.transform = '';
+        canvas.style.position = '';
+        canvas.style.top = '';
+        canvas.style.left = '';
+        canvas.style.marginTop = '';
+        canvas.style.marginLeft = '';
+    }
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    drawCriticalGraphOn(canvas);
+}
+
+function closeCriticalFullscreen() {
+    const overlay = document.getElementById('criticalFullscreen');
+    if (!overlay) return;
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+// Закрытие по Esc
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeCriticalFullscreen();
+});
 </script>
 
 <script src="favorites.js"></script>
@@ -1394,6 +1735,12 @@ body.is-index .bottom-nav.nav-hidden {
     });
 })();
 </script>
+<div class="fullscreen-overlay" id="criticalFullscreen" onclick="if(event.target===this) closeCriticalFullscreen()">
+  <div class="fullscreen-content" id="criticalFullscreenContent">
+    <canvas id="graphCriticalFull"></canvas>
+  </div>
+  <button class="btn-close-fullscreen" type="button" onclick="closeCriticalFullscreen()" aria-label="Закрыть">✕</button>
+</div>
 </body>
 </html>
 
