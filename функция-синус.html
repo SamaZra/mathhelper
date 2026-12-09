@@ -509,8 +509,17 @@
         </div>
         <div class="section-content">
             <p>График функции $y = \sin x$ называется <strong>синусоидой</strong>. Это та же косинусоида, но сдвинутая вправо на $\dfrac{\pi}{2}$: $\sin x = \cos\left(x - \dfrac{\pi}{2}\right)$.</p>
+<<<<<<< HEAD
             <div class="graph-scroll">
                 <canvas id="graph_main" width="1000" height="460"></canvas>
+=======
+            <div class="graph-container">
+                <canvas id="graph_main" width="800" height="420"></canvas>
+                <div class="graph-label" id="graph_main_label">$y = \sin x$</div>
+                <div style="display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap;">
+                    <button id="toggleCosBtn" type="button" class="btn-reset" onclick="toggleCosOnMain()">👁 Показать косинусоиду</button>
+                </div>
+>>>>>>> 00bd94865ee105d11ba1123354beb28c56ca374f
             </div>
             <div class="graph-label">$y = \sin x$ — основной график (можно прокручивать)</div>
 
@@ -950,6 +959,25 @@
             });
             ctx.restore();
         }
+<<<<<<< HEAD
+=======
+        // горизонтальные опорные линии y = 1, y = -1
+        if (options.hlines && options.hlines.length) {
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.lineWidth = 1.5;
+            options.hlines.forEach(hl => {
+                if (hl.y < yMin || hl.y > yMax) return;
+                ctx.strokeStyle = hl.color || '#888';
+                const sy = toY(hl.y);
+                ctx.beginPath();
+                ctx.moveTo(pad, sy);
+                ctx.lineTo(w - pad, sy);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+>>>>>>> 00bd94865ee105d11ba1123354beb28c56ca374f
         // оси
         ctx.strokeStyle = axisColor;
         ctx.lineWidth = 2;
@@ -1013,11 +1041,43 @@
                     if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
                 }
                 ctx.stroke();
+<<<<<<< HEAD
                 ctx.setLineDash([]);
             });
         } else {
             ctx.strokeStyle = options.color || '#3b82f6';
             ctx.lineWidth = options.width || 2.5;
+=======
+
+                // цветные сегменты
+                fn.segments.forEach(seg => {
+                    ctx.strokeStyle = seg.color;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    let first2 = true;
+                    const a = Math.max(seg.x1, xMin);
+                    const b = Math.min(seg.x2, xMax);
+                    if (b <= a) return;
+                    const steps = Math.max(50, Math.floor((b - a) / (xMax - xMin) * totalSteps));
+                    const sdx = (b - a) / steps;
+                    for (let x = a; x <= b; x += sdx) {
+                        let y;
+                        try { y = fn.f(x); } catch(e) { first2 = true; continue; }
+                        if (y === null || y === undefined || isNaN(y) || !isFinite(y)) { first2 = true; continue; }
+                        const sx = toX(x), sy = toY(y);
+                        if (first2) { ctx.moveTo(sx, sy); first2 = false; }
+                        else ctx.lineTo(sx, sy);
+                    }
+                    ctx.stroke();
+                });
+                return;
+            }
+            // обычная отрисовка
+            ctx.save();
+            if (fn.dashed) ctx.setLineDash([8, 6]);
+            ctx.strokeStyle = fn.color;
+            ctx.lineWidth = fn.dashed ? 2.2 : 2.5;
+>>>>>>> 00bd94865ee105d11ba1123354beb28c56ca374f
             ctx.beginPath();
             let first = true;
             const totalSteps = 2000, dx = (xMax - xMin) / totalSteps;
@@ -1029,6 +1089,7 @@
                 if (first) { ctx.moveTo(sx, sy); first = false; } else ctx.lineTo(sx, sy);
             }
             ctx.stroke();
+<<<<<<< HEAD
         }
         return true;
     }
@@ -1036,6 +1097,92 @@
     // === СОСТОЯНИЕ И ЛОГИКА ===
     let activeProp = null;
     let showCosine = false;
+=======
+            ctx.restore();
+        });
+
+        // легенда
+        ctx.font = '13px "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        functions.forEach((fn, i) => {
+            if (!fn.label) return;
+            const textX = pad + 10;
+            const textY = pad + 18 + i * 20;
+            ctx.fillStyle = fn.color;
+            ctx.fillRect(textX, textY - 8, 14, 4);
+            ctx.fillStyle = axisText;
+            ctx.fillText(fn.label, textX + 20, textY);
+                    // подписи опорных линий
+        if (options.hlines && options.hlines.length) {
+            let ly = pad + 18 + functions.length * 20;
+            options.hlines.forEach(hl => {
+                ctx.strokeStyle = hl.color || '#888';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(pad + 10, ly - 8);
+                ctx.lineTo(pad + 24, ly - 8);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = axisText;
+                ctx.fillText(hl.label, pad + 30, ly);
+                ly += 20;
+            });
+        }
+        });
+
+        return true;
+    }
+
+    let transformState = { k: 1, phi: 0, A: 1 };
+    let activeProperty = null;
+
+    let showCosOnMain = false;
+    window.toggleCosOnMain = function () {
+        showCosOnMain = !showCosOnMain;
+        const btn = document.getElementById('toggleCosBtn');
+        if (btn) btn.textContent = showCosOnMain ? '👁 Скрыть косинусоиду' : '👁 Показать косинусоиду';
+        redrawAll();
+    };
+
+    function redrawAll() {
+        const highlight = activeProperty ? getHighlight(activeProperty) : null;
+        const fns = [
+            {
+                f: x => Math.sin(x),
+                color: '#3b82f6',
+                label: 'y = sin x',
+                segments: (highlight && highlight.segments) ? highlight.segments : null
+            }
+        ];
+        if (showCosOnMain) {
+            fns.push({
+                f: x => Math.cos(x),
+                color: '#a855f7',           // фиолетовый — хорошо виден на фоне
+                label: 'y = cos x (пунктир)',
+                dashed: true
+            });
+        }
+        drawGraphRad('graph_main', fns, -2 * Math.PI, 2 * Math.PI, -2.5, 2.5, highlight, {
+            hlines: [
+                { y: 1, color: '#22c55e', label: 'y = 1' },
+                { y: -1, color: '#ef4444', label: 'y = −1' }
+            ]
+        });
+
+        const tf = x => transformState.A * Math.sin(transformState.k * (x - transformState.phi));
+        const tfLabel = `y = ${transformState.A.toFixed(2).replace('.', ',')}·sin(${transformState.k.toFixed(2).replace('.', ',')}·(x − ${fracPi(transformState.phi)}))`;
+        drawGraphRad('graph_transform', [
+            { f: tf, color: '#3b82f6', label: tfLabel }
+        ], -2 * Math.PI, 2 * Math.PI, -3, 3);
+
+        const tfLabelEl = document.getElementById('graph_transform_label');
+        if (tfLabelEl) tfLabelEl.innerHTML = '$' + tfLabel + '$';
+        if (window.MathJax && MathJax.typesetPromise && tfLabelEl) {
+            MathJax.typesetPromise([tfLabelEl]).catch(() => {});
+        }
+    }
+>>>>>>> 00bd94865ee105d11ba1123354beb28c56ca374f
 
     function getHighlight(prop) {
         switch (prop) {
