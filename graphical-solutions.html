@@ -87,7 +87,8 @@
         mjx-container { font-size: 1.1em !important; overflow-x: visible !important; max-width: 100% !important; }
 
         .graph-container { text-align: center; margin: 12px 0; background: var(--canvas-bg); border-radius: 16px; padding: 8px; display: block; transition: background 0.2s; }
-        .graph-container canvas { max-width: 100%; height: auto; border-radius: 12px; display: inline-block; background: var(--canvas-bg); transition: background 0.2s; width: 100%; touch-action: none; }
+        .graph-container { overflow-x: auto; }
+        .graph-container canvas { border-radius: 12px; display: inline-block; background: var(--canvas-bg); transition: background 0.2s; touch-action: none; flex-shrink: 0; }
         .graph-label { font-size: 0.85rem; color: var(--text-secondary); text-align: center; margin-top: 4px; font-style: italic; }
         .graph-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
         .graph-controls button { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; color: var(--text); padding: 6px 14px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
@@ -407,7 +408,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph1" width="500" height="300"></canvas>
+                                        <canvas id="graph1" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph1', 0)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph1', 0)">⟲ Сброс</button>
@@ -452,7 +453,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph2" width="500" height="300"></canvas>
+                                        <canvas id="graph2" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph2', 1)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph2', 1)">⟲ Сброс</button>
@@ -496,7 +497,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph3" width="500" height="300"></canvas>
+                                        <canvas id="graph3" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph3', 2)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph3', 2)">⟲ Сброс</button>
@@ -541,7 +542,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph4" width="500" height="300"></canvas>
+                                        <canvas id="graph4" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph4', 3)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph4', 3)">⟲ Сброс</button>
@@ -586,7 +587,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph5" width="500" height="300"></canvas>
+                                        <canvas id="graph5" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph5', 4)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph5', 4)">⟲ Сброс</button>
@@ -629,7 +630,7 @@ body.is-index .bottom-nav.nav-hidden {
                 </div>
 
                 <div class="graph-container">
-                    <canvas id="graph6" width="500" height="300"></canvas>
+                                        <canvas id="graph6" width="500" height="300" style="width: 500px; height: 300px;"></canvas>
                     <div class="graph-controls">
                         <button onclick="animateGraph('graph6', 5)">▶ Анимировать</button>
                         <button onclick="resetGraph('graph6', 5)">⟲ Сброс</button>
@@ -781,49 +782,71 @@ body.is-index .bottom-nav.nav-hidden {
         const pw = w - 2 * pad, ph = h - 2 * pad;
 
         const data = graphData[dataIndex];
-        const xMin = data.xMin, xMax = data.xMax;
-        const yMin = data.yMin, yMax = data.yMax;
+        let xMin = data.xMin, xMax = data.xMax;
+        let yMin = data.yMin, yMax = data.yMax;
         const tablePoints = data.tablePoints || [];
         const totalDuration = 10;
-        const stageDuration = totalDuration / 5;
 
-        function toX(x) { return pad + (x - xMin) / (xMax - xMin) * pw; }
-        function toY(y) { return h - pad - (y - yMin) / (yMax - yMin) * ph; }
+        // --- КВАДРАТНЫЕ КЛЕТКИ ---
+        const rangeX = xMax - xMin;
+        const rangeY = yMax - yMin;
+        const maxRange = Math.max(rangeX, rangeY);
+
+        if (rangeX < maxRange) {
+            const diff = (maxRange - rangeX) / 2;
+            xMin -= diff;
+            xMax += diff;
+        } else if (rangeY < maxRange) {
+            const diff = (maxRange - rangeY) / 2;
+            yMin -= diff;
+            yMax += diff;
+        }
+
+        const scale = Math.min(pw, ph) / maxRange;
+        const offsetX = pad + (pw - maxRange * scale) / 2;
+        const offsetY = pad + (ph - maxRange * scale) / 2;
+
+        function toX(x) { return offsetX + (x - xMin) * scale; }
+        function toY(y) { return h - offsetY - (y - yMin) * scale; }
+        // --- КОНЕЦ ВСТАВКИ ---
 
         const isLight = document.documentElement.classList.contains('light-mode');
         ctx.fillStyle = isLight ? '#fefefe' : '#0f1a24';
         ctx.fillRect(0, 0, w, h);
 
-        // Сетка
+        // Сетка (строго квадратная)
         ctx.strokeStyle = isLight ? '#dce3ec' : '#2a3a4a';
         ctx.lineWidth = 0.6;
-        const stepX = Math.ceil((xMax - xMin) / 8);
-        const stepY = Math.ceil((yMax - yMin) / 8);
-        for (let x = Math.ceil(xMin / stepX) * stepX; x <= xMax; x += stepX) {
+
+        let stepMath = 1;
+        if (maxRange > 20) stepMath = 5;
+        else if (maxRange > 10) stepMath = 2;
+        else if (maxRange < 3) stepMath = 0.5;
+
+        // Вертикальные линии
+        for (let x = Math.ceil(xMin / stepMath) * stepMath; x <= xMax; x += stepMath) {
             if (Math.abs(x) < 0.01) continue;
             const sx = toX(x);
-            ctx.beginPath();
-            ctx.moveTo(sx, pad);
-            ctx.lineTo(sx, h - pad);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(sx, pad); ctx.lineTo(sx, h - pad); ctx.stroke();
+
             ctx.fillStyle = isLight ? '#5b7c9c' : '#8899aa';
             ctx.font = '10px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(x.toFixed(1), sx, h - pad + 4);
+            ctx.fillText(x.toFixed(stepMath < 1 ? 1 : 0), sx, toY(0) + 4);
         }
-        for (let y = Math.ceil(yMin / stepY) * stepY; y <= yMax; y += stepY) {
+
+        // Горизонтальные линии
+        for (let y = Math.ceil(yMin / stepMath) * stepMath; y <= yMax; y += stepMath) {
             if (Math.abs(y) < 0.01) continue;
             const sy = toY(y);
-            ctx.beginPath();
-            ctx.moveTo(pad, sy);
-            ctx.lineTo(w - pad, sy);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pad, sy); ctx.lineTo(w - pad, sy); ctx.stroke();
+
             ctx.fillStyle = isLight ? '#5b7c9c' : '#8899aa';
             ctx.font = '10px sans-serif';
             ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
-            ctx.fillText(y.toFixed(1), pad - 8, sy);
+            ctx.fillText(y.toFixed(stepMath < 1 ? 1 : 0), toX(0) - 4, sy);
         }
 
         // Оси
